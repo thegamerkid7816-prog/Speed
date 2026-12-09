@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# DAPO application
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend is React + TypeScript, and the backend is a PHP JSON API backed by MySQL/MariaDB. The API uses PHP sessions, password hashing, prepared SQL statements, server-side checkout pricing, and stock checks.
 
-Currently, two official plugins are available:
+## Run locally with XAMPP
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Yes. Start **Apache** and **MySQL** in the XAMPP Control Panel whenever you use the app.
 
-## React Compiler
+1. Create `C:\xampp\htdocs\dapo`.
+2. Copy `project\backend` to `C:\xampp\htdocs\dapo\backend`.
+3. Copy `project\public\api` to `C:\xampp\htdocs\dapo\api`.
+4. Open `http://localhost/phpmyadmin`, choose **Import**, and import `project\backend\schema.sql`. It creates `dapo_db` and seeds the initial categories, products, and membership plan.
+5. XAMPP's default MySQL connection (`root` with an empty password) works out of the box. If yours differs, copy `backend\config.example.php` to `backend\config.local.php` and edit the connection values.
+6. From the `project` folder, run `npm run dev`. The Vite proxy sends `/api` requests to `http://localhost/dapo/api`.
+7. Create the first administrator from PowerShell or Command Prompt:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```powershell
+   C:\xampp\php\php.exe C:\xampp\htdocs\dapo\backend\create_admin.php admin@dapo.id "DAPO Administrator"
+   ```
 
-## Expanding the ESLint configuration
+   Enter a password of at least 12 characters when prompted, then use those credentials at `/admin_login`.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The API is available at `http://localhost/dapo/api/index.php?route=health`. It should return `{"status":"ok"}` after the database has been imported.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Production-style local build
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Run `npm run build`, copy the contents of `project\dist` to `C:\xampp\htdocs\dapo`, then copy `project\public\api` and `project\backend` into that same `dapo` folder. Import the schema and create an administrator as above. Keep `backend\config.local.php` out of source control.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## API areas
 
-```
+- Customer registration, sign-in/out, profile, and password changes for authenticated users
+- Admin-only authentication and category/product CRUD
+- Product catalog, inventory validation, and order creation with server-calculated totals
+- Customer/guest order lookup and admin order-status updates
+- Reviews for completed orders and membership-plan/member administration
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Online card, bank-transfer, or e-wallet payments are **not** processed yet: no payment-gateway credentials or provider are configured. Those orders are saved with payment status `Menunggu`; cash-on-delivery orders are recorded but are not marked paid automatically. Courier tracking numbers and password-reset email delivery also require external integrations. Do not mark an order paid until payment has been independently confirmed.

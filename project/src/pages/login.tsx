@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { apiRequest, getApiErrorMessage } from '../api';
 import envelope from '../assets/login/envelope.png';
 import facebookLogo from '../assets/login/facebook.svg';
 import googlePart1 from '../assets/login/google-part-1.svg';
@@ -17,11 +18,21 @@ function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    localStorage.setItem('isLoggedIn', 'true');
-    window.location.href = '/dashboard';
+    setSubmitting(true);
+    setMessage('');
+    try {
+      await apiRequest('auth/login', { method: 'POST', body: { email, password, rememberMe } });
+      localStorage.setItem('isLoggedIn', 'true');
+      window.location.href = '/dashboard';
+    } catch (error) {
+      setMessage(getApiErrorMessage(error));
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -91,9 +102,10 @@ function Login() {
             </a>
           </div>
 
-          <button className="login-submit" type="submit">
+          <button className="login-submit" disabled={submitting} type="submit">
             Log in
           </button>
+          <p aria-live="polite" className="login-message" role="alert">{message}</p>
 
           <p aria-hidden="true" className="social-divider">
             Atau
@@ -117,6 +129,9 @@ function Login() {
           <p className="signup-prompt">
             Belum Punya Akun? <a href="/signup">Sign Up</a>
           </p>
+          <a className="admin-login-entry" href="/admin_login">
+            Admin Login
+          </a>
         </form>
       </section>
     </main>

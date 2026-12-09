@@ -56,7 +56,7 @@ function Membership() {
           <a href="/about-us">Tentang Kami</a>
         </nav>
 
-        <button className="membership-avatar" type="button" aria-label="Profil pengguna">
+        <button className="membership-avatar" type="button" aria-label="Profil pengguna" onClick={() => { window.location.href = '/profile-page-1'; }}>
           <img src={avatar} alt="" />
         </button>
       </header>

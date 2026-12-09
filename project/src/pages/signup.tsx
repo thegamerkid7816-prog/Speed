@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { apiRequest, getApiErrorMessage } from '../api';
 import emailIcon from '../assets/signup/email.png';
 import eyeOff from '../assets/signup/eye-off.png';
 import lockIcon from '../assets/signup/lock.png';
@@ -16,9 +17,19 @@ function Signup() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [message, setMessage] = useState('');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage('Pendaftaran belum terhubung ke layanan akun.');
+    setMessage('');
+    try {
+      await apiRequest('auth/register', {
+        method: 'POST',
+        body: { name: fullName, phone, email, password },
+      });
+      localStorage.setItem('isLoggedIn', 'true');
+      window.location.href = '/dashboard';
+    } catch (error) {
+      setMessage(getApiErrorMessage(error));
+    }
   };
 
   return (

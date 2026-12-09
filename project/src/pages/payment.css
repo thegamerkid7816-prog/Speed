@@ -1,0 +1,204 @@
+.payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  align-items: start;
+  gap: 24px;
+}
+
+.payment-main-column {
+  display: grid;
+  gap: 18px;
+}
+
+.payment-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #ebd7b4;
+  border-radius: 12px;
+  background: #fff8ed;
+}
+
+.payment-status__icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f4e3c7;
+  color: #885c22;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.payment-status strong {
+  color: #66491e;
+  font-size: 14px;
+}
+
+.payment-status p {
+  margin: 5px 0 0;
+  color: #806b4e;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.payment-method-card,
+.payment-delivery-card {
+  padding: 24px;
+}
+
+.payment-method {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  border: 1px solid #dfe8dc;
+  border-radius: 9px;
+  background: #f7faf4;
+}
+
+.payment-method__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: #edf2e8;
+  font-size: 20px;
+}
+
+.payment-method > div {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.payment-method strong {
+  color: #304337;
+  font-size: 13px;
+}
+
+.payment-method p {
+  margin: 0;
+  color: #788278;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.payment-method__selected {
+  color: #2a7046;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.payment-unavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 13px;
+  border-radius: 8px;
+  background: #f7f7f3;
+}
+
+.payment-unavailable > span {
+  font-size: 14px;
+}
+
+.payment-unavailable p {
+  margin: 0;
+  color: #737d73;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.payment-address {
+  padding: 15px;
+  border: 1px solid #e8e8e1;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.payment-address strong {
+  color: #304337;
+  font-size: 13px;
+}
+
+.payment-address p {
+  margin: 6px 0 0;
+  color: #707b71;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payment-address small {
+  display: block;
+  margin-top: 8px;
+  color: #8a7355;
+  font-size: 11px;
+}
+
+.payment-edit-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #42634c;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.payment-summary {
+  position: sticky;
+  top: 20px;
+}
+
+.payment-summary__method {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid #efede7;
+  color: #788278;
+  font-size: 11px;
+}
+
+.payment-summary__method strong {
+  color: #344a39;
+}
+
+.payment-back-button {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .payment-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 740px) {
+  .payment-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-summary {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .payment-method-card,
+  .payment-delivery-card {
+    padding: 19px;
+  }
+}
