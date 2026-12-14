@@ -45,7 +45,7 @@
 
 .reset-success-brand__name {
   margin-top: -0.06em;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Literata", Georgia, "Times New Roman", serif;
   font-size: clamp(30px, 3.47vw, 50px);
   font-weight: 900;
   font-style: italic;
@@ -55,10 +55,10 @@
 
 .reset-success-card {
   position: absolute;
-  top: 22.56vh;
+  top: min(231px, max(22.56vh, 16.04vw));
   left: 50%;
   width: min(41.25vw, 594px);
-  height: min(68.65vh, 703px);
+  height: min(48.82vw, 703px);
   transform: translateX(-50%);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.9);
