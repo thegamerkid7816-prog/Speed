@@ -67,10 +67,10 @@ function AboutUs() {
         </nav>
 
         <div className="about-actions">
-          <a className="about-basket" href="#keranjang" aria-label="Keranjang belanja">
+          <a className="about-basket" href="/cart" aria-label="Keranjang belanja">
             <img src={basket} alt="" />
           </a>
-          <button className="about-avatar" type="button" aria-label="Profil pengguna">
+          <button className="about-avatar" type="button" aria-label="Profil pengguna" onClick={() => { window.location.href = '/profile-page-1'; }}>
             <img src={avatar} alt="" />
           </button>
         </div>

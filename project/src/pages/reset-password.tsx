@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { apiRequest, getApiErrorMessage } from '../api';
 import eyeOff from '../assets/reset-password/eye-off.png';
 import lockIcon from '../assets/reset-password/lock.png';
 import passwordResetIcon from '../assets/reset-password/password-reset.png';
@@ -8,13 +9,14 @@ import './login.css';
 import './reset-password.css';
 
 function ResetPassword() {
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [message, setMessage] = useState('');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (password !== confirmation) {
@@ -22,7 +24,15 @@ function ResetPassword() {
       return;
     }
 
-    window.location.href = '/reset-success';
+    try {
+      await apiRequest('auth/password', {
+        method: 'POST',
+        body: { currentPassword, newPassword: password },
+      });
+      window.location.href = '/reset-success';
+    } catch (error) {
+      setMessage(getApiErrorMessage(error));
+    }
   };
 
   return (
@@ -44,6 +54,21 @@ function ResetPassword() {
         <p className="reset-description">Masukkan kata sandi baru Anda di bawah ini</p>
 
         <form className="reset-form" onSubmit={handleSubmit}>
+          <div className="reset-field reset-field--current">
+            <label htmlFor="current-password">Kata sandi saat ini</label>
+            <div className="reset-input-wrap">
+              <img alt="" className="reset-input-icon" src={lockIcon} />
+              <input
+                autoComplete="current-password"
+                id="current-password"
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                placeholder="Masukkan kata sandi saat ini"
+                required
+                type="password"
+                value={currentPassword}
+              />
+            </div>
+          </div>
           <div className="reset-field reset-field--password">
             <label htmlFor="new-password">Kata sandi baru</label>
             <div className="reset-input-wrap">

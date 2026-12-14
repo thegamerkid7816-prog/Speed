@@ -1,0 +1,241 @@
+.admin-orders-page .admin-menu button,
+.admin-orders-page .admin-menu a {
+  box-sizing: border-box;
+}
+
+.admin-orders-page .admin-product-panel__heading {
+  align-items: center;
+}
+
+.admin-orders-page .admin-product-search input {
+  width: 190px;
+}
+
+.admin-orders-page .admin-product-tabs {
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.admin-orders-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-orders-admin-table th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e9ece7;
+  background: #fafbf9;
+  color: #89938a;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-orders-admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f2ef;
+  color: #667368;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.admin-order-id,
+.admin-order-total {
+  color: #3b5041;
+  font-size: 10px;
+}
+
+.admin-order-customer,
+.admin-order-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-order-customer {
+  min-width: 150px;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-order-customer strong,
+.admin-order-product strong {
+  color: #405347;
+  font-size: 10px;
+}
+
+.admin-order-customer small {
+  color: #909990;
+  font-size: 9px;
+}
+
+.admin-order-product {
+  min-width: 165px;
+}
+
+.admin-order-product img {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  background: #f5f2eb;
+  object-fit: cover;
+}
+
+.admin-order-badge {
+  display: inline-flex;
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.admin-order-badge--menunggu {
+  background: #fff3df;
+  color: #b77827;
+}
+
+.admin-order-badge--diproses {
+  background: #eaf2ff;
+  color: #4a70b5;
+}
+
+.admin-order-badge--dikirim {
+  background: #f0eaff;
+  color: #7658aa;
+}
+
+.admin-order-badge--selesai {
+  background: #eaf5ec;
+  color: #378052;
+}
+
+.admin-order-badge--dibatalkan {
+  background: #fff0ed;
+  color: #a34a3c;
+}
+
+.admin-order-modal {
+  width: min(590px, 100%);
+}
+
+.admin-order-detail {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+
+.admin-order-detail__customer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-order-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5ed;
+  color: #347b50;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-order-detail__customer div,
+.admin-order-detail__product div {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-order-detail__customer strong,
+.admin-order-detail__product strong {
+  color: #344a39;
+  font-size: 11px;
+}
+
+.admin-order-detail__customer small,
+.admin-order-detail__product small {
+  color: #89938a;
+  font-size: 10px;
+}
+
+.admin-order-detail__product {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid #edf0ec;
+  border-radius: 8px;
+}
+
+.admin-order-detail__product img {
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.admin-order-detail__product > strong {
+  margin-left: auto;
+}
+
+.admin-order-detail dl {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 13px;
+  border-radius: 8px;
+  background: #f8f9f7;
+}
+
+.admin-order-detail dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10px;
+}
+
+.admin-order-detail dt {
+  color: #89938a;
+}
+
+.admin-order-detail dd {
+  margin: 0;
+  color: #405347;
+  font-weight: 600;
+  text-align: right;
+}
+
+.admin-order-status-form {
+  padding-top: 15px;
+  border-top: 1px solid #edf0ec;
+}
+
+@media (max-width: 760px) {
+  .admin-orders-page .admin-product-panel__heading {
+    align-items: stretch;
+  }
+
+  .admin-orders-page .admin-product-panel__heading > .admin-product-search {
+    flex: 0 0 34px;
+  }
+
+  .admin-orders-page .admin-product-search input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-order-detail dl div {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-order-detail dd {
+    text-align: left;
+  }
+}

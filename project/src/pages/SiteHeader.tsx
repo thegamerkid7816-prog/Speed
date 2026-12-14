@@ -28,7 +28,7 @@ function SiteHeader() {
       </nav>
 
       <div className="header-actions">
-        <a aria-label="Keranjang belanja" className="basket-link" href="#keranjang">
+        <a aria-label="Keranjang belanja" className="basket-link" href="/cart">
           <svg aria-hidden="true" viewBox="0 0 48 56">
             <path d="M8 21h32l-3.1 26H11.1L8 21Z" fill="currentColor" />
             <path

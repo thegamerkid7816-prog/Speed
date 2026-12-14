@@ -1,0 +1,133 @@
+.track-order-finished-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  align-items: start;
+  gap: 24px;
+}
+
+.track-order-finished-layout .track-order-summary {
+  position: sticky;
+  top: 18px;
+}
+
+.track-order-finished-card {
+  display: grid;
+  justify-items: center;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid #eae5da;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px #26392b08;
+  text-align: center;
+}
+
+.track-order-finished-card__check {
+  display: grid;
+  width: 70px;
+  height: 70px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 7px solid #e9f4e8;
+  border-radius: 50%;
+  background: #347b50;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.track-order-finished-card h2 {
+  margin: 9px 0 8px;
+  color: #173a2b;
+  font-size: clamp(25px, 3.2vw, 34px);
+  letter-spacing: -0.5px;
+}
+
+.track-order-finished-card > p {
+  margin: 0;
+  color: #758076;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.track-order-finished-card .track-order-demo-note {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+.track-order-finished-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 21px;
+}
+
+.track-order-finished-actions .checkout-primary,
+.track-order-finished-secondary {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  text-decoration: none;
+}
+
+.track-order-finished-secondary {
+  border: 1px solid #174b35;
+  border-radius: 8px;
+  color: #174b35;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.track-order-finished-timeline {
+  margin-top: 18px;
+}
+
+.track-order-finished-timeline .track-order-step {
+  min-height: 58px;
+}
+
+.track-order-finished-timeline .track-order-step:last-child {
+  min-height: 36px;
+}
+
+.track-order-finished-timeline .track-order-step:not(:last-child)::after {
+  background: #347b50;
+}
+
+.track-order-finished-links {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.track-order-finished-links > a:not(.checkout-primary) {
+  color: #245c3e;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.track-order-finished-links > a:not(.checkout-primary):hover {
+  color: #dc762b;
+}
+
+@media (max-width: 900px) {
+  .track-order-finished-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+@media (max-width: 740px) {
+  .track-order-finished-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .track-order-finished-layout .track-order-summary {
+    position: static;
+  }
+}

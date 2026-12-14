@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
@@ -10,20 +11,45 @@ import ayamTaliwang from '../assets/food-kits/ayam-taliwang.png';
 import carbonara from '../assets/food-kits/carbonara.png';
 import ayamKatsu from '../assets/food-kits/ayam-katsu.png';
 import gado from '../assets/food-kits/gado.png';
+import { getApiErrorMessage } from '../api';
+import { addCartItem } from '../cart';
+import { fetchFoodKitProducts } from '../foodKitCatalog';
 import './food-kits.css';
 
 const products = [
-  { name: 'Rendang DAPO', description: 'Ayam bumbu rendang autentik Padang dengan kelapa sangrai.', rating: '4.9', reviews: '(120+)', people: '2-3 Orang', time: '25 Menit', price: 'Rp 135.000', image: rendang, badge: 'TERLARIS' },
-  { name: 'Salmon Poke Bowl', description: 'Irisan salmon segar dengan alpukat dan saus wijen sangrai.', rating: '4.8', reviews: '(85+)', people: '1 Orang', time: '15 Menit', price: 'Rp 60.000', image: salmon },
-  { name: 'Nasi Goreng Kampung', description: 'Daging sapi premium dengan brokoli segar serta tiram.', rating: '4.7', reviews: '(210+)', people: '2-3 Orang', time: '20 Menit', price: 'Rp 45.000', image: nasiGoreng },
-  { name: 'Udang Telur Balado', description: 'Udang laut segar dalam balutan kari hijau khas Padang yang aromatik.', rating: '5.0', reviews: '(42+)', people: '2 Orang', time: '30 Menit', price: 'Rp 49.000', image: udang, badge: 'BARU' },
-  { name: 'Ayam Taliwang DAPO', description: 'Kombinasi sayuran dan bumbu khas Lombok dalam bumbu rendang.', rating: '4.6', reviews: '(58+)', people: '2 Orang', time: '30 Menit', price: 'Rp 90.000', image: ayamTaliwang },
-  { name: 'Authentic Carbonara', description: 'Pasta carbonara tradisional dengan saus gurih dan keju premium.', rating: '4.9', reviews: '(315+)', people: '2 Orang', time: '20 Menit', price: 'Rp 50.000', image: carbonara },
-  { name: 'Ayam Katsu Kari', description: 'Daging ayam yang dimasak dengan kriuk penuh rasa kari dan lalapan pendamping.', rating: '4.8', reviews: '(142+)', people: '1 Orang', time: '25 Menit', price: 'Rp 45.000', image: ayamKatsu },
-  { name: 'Gado-Gado Premium', description: 'Sayuran segar lengkap saus kacang premium khas Jakarta.', rating: '4.7', reviews: '(98+)', people: '2-3 Orang', time: '15 Menit', price: 'Rp 42.000', image: gado },
+  { slug: 'rendang-dapo', name: 'Rendang DAPO', description: 'Ayam bumbu rendang autentik Padang dengan kelapa sangrai.', rating: '4.9', reviews: '(120+)', people: '2-3 Orang', time: '25 Menit', price: 'Rp 135.000', image: rendang, badge: 'TERLARIS' },
+  { slug: 'salmon-poke-bowl', name: 'Salmon Poke Bowl', description: 'Irisan salmon segar dengan alpukat dan saus wijen sangrai.', rating: '4.8', reviews: '(85+)', people: '1 Orang', time: '15 Menit', price: 'Rp 60.000', image: salmon },
+  { slug: 'nasi-goreng-kampung', name: 'Nasi Goreng Kampung', description: 'Daging sapi premium dengan brokoli segar serta tiram.', rating: '4.7', reviews: '(210+)', people: '2-3 Orang', time: '20 Menit', price: 'Rp 45.000', image: nasiGoreng },
+  { slug: 'udang-telur-balado', name: 'Udang Telur Balado', description: 'Udang laut segar dalam balutan kari hijau khas Padang yang aromatik.', rating: '5.0', reviews: '(42+)', people: '2 Orang', time: '30 Menit', price: 'Rp 49.000', image: udang, badge: 'BARU' },
+  { slug: 'ayam-taliwang-dapo', name: 'Ayam Taliwang DAPO', description: 'Kombinasi sayuran dan bumbu khas Lombok dalam bumbu rendang.', rating: '4.6', reviews: '(58+)', people: '2 Orang', time: '30 Menit', price: 'Rp 90.000', image: ayamTaliwang },
+  { slug: 'authentic-carbonara', name: 'Authentic Carbonara', description: 'Pasta carbonara tradisional dengan saus gurih dan keju premium.', rating: '4.9', reviews: '(315+)', people: '2 Orang', time: '20 Menit', price: 'Rp 50.000', image: carbonara },
+  { slug: 'ayam-katsu-kari', name: 'Ayam Katsu Kari', description: 'Daging ayam yang dimasak dengan kriuk penuh rasa kari dan lalapan pendamping.', rating: '4.8', reviews: '(142+)', people: '1 Orang', time: '25 Menit', price: 'Rp 45.000', image: ayamKatsu },
+  { slug: 'gado-gado-premium', name: 'Gado-Gado Premium', description: 'Sayuran segar lengkap saus kacang premium khas Jakarta.', rating: '4.7', reviews: '(98+)', people: '2-3 Orang', time: '15 Menit', price: 'Rp 42.000', image: gado },
 ];
 
 function FoodKits() {
+  const [catalog, setCatalog] = useState(products);
+  const [apiError, setApiError] = useState('');
+
+  useEffect(() => {
+    fetchFoodKitProducts().then((serverProducts) => {
+      setCatalog(serverProducts.map((product) => {
+        const preview = products.find((item) => item.slug === product.slug);
+        return {
+          ...preview,
+          ...product,
+          rating: preview?.rating ?? '—',
+          reviews: preview?.reviews ?? '(Belum ada ulasan)',
+          people: preview?.people ?? '2 Orang',
+          time: preview?.time ?? '25 Menit',
+          price: `Rp ${product.price.toLocaleString('id-ID')}`,
+          badge: preview?.badge,
+        };
+      }));
+      setApiError('');
+    }).catch((error: unknown) => setApiError(getApiErrorMessage(error)));
+  }, []);
+
   return (
     <main className="foodkits-page">
       <header className="foodkits-header">
@@ -41,16 +67,17 @@ function FoodKits() {
           <a href="/about-us">Tentang Kami</a>
         </nav>
         <div className="foodkits-actions">
-          <a className="foodkits-basket" href="#keranjang" aria-label="Keranjang belanja">
+          <a className="foodkits-basket" href="/cart" aria-label="Keranjang belanja">
             <img src={basket} alt="" />
           </a>
-          <button className="foodkits-avatar" type="button" aria-label="Profil pengguna">
+          <button className="foodkits-avatar" type="button" aria-label="Profil pengguna" onClick={() => { window.location.href = '/profile-page-1'; }}>
             <img src={avatar} alt="" />
           </button>
         </div>
       </header>
 
       <section className="foodkits-main">
+        {apiError && <p role="status">{apiError} Menampilkan katalog cadangan.</p>}
         <div className="foodkits-heading">
           <div>
             <h1>Katalog Food Kits</h1>
@@ -67,12 +94,12 @@ function FoodKits() {
         </div>
 
         <div className="foodkits-grid">
-          {products.map((product) => (
+          {catalog.map((product) => (
             <article className="foodkit-card" key={product.name}>
               <div className="foodkit-card__image">
                 <img src={product.image} alt={product.name} />
                 {product.badge && <span className="foodkit-card__badge">{product.badge}</span>}
-                <button type="button" aria-label={`Tambah ${product.name} ke keranjang`}>+</button>
+                <button type="button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => addCartItem(product.slug, 1)}>+</button>
               </div>
               <div className="foodkit-card__body">
                 <div className="foodkit-card__rating">
@@ -88,7 +115,7 @@ function FoodKits() {
                 </div>
                 <div className="foodkit-card__footer">
                   <strong>{product.price}</strong>
-                  <a href={`/food-kit-detail/${product.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}>Lihat Detail</a>
+                  <a href={`/food-kit-detail/${product.slug}`}>Lihat Detail</a>
                 </div>
               </div>
             </article>

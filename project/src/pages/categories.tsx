@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
@@ -6,32 +7,62 @@ import practical from '../assets/categories/practical.jpg';
 import healthy from '../assets/categories/healthy.png';
 import family from '../assets/categories/family.png';
 import student from '../assets/categories/student.jpeg';
+import { apiRequest, type ApiCategory } from '../api';
 import './categories.css';
 
 const categories = [
   {
+    slug: 'menu-praktis',
     title: 'Menu Praktis',
     description: 'Masak kurang dari 15 menit. Solusi tepat untuk hari-hari yang sangat sibuk.',
     image: practical,
+    count: 0,
   },
   {
+    slug: 'menu-sehat',
     title: 'Menu Sehat',
     description: 'Keseimbangan nutrisi dalam setiap suapan. Rendah kalori namun tetap kaya rasa.',
     image: healthy,
+    count: 0,
   },
   {
+    slug: 'menu-keluarga',
     title: 'Menu Keluarga',
     description: 'Porsi besar yang hemat untuk dinikmati bersama keluarga di rumah.',
     image: family,
+    count: 0,
   },
   {
+    slug: 'menu-mahasiswa',
     title: 'Menu Mahasiswa',
     description: 'Hemat, praktis, dan lezat. Pilihan tepat untuk konsumsi harian yang tidak menguras kantong.',
     image: student,
+    count: 0,
   },
 ];
 
 function Categories() {
+  const [catalog, setCatalog] = useState(categories);
+  useEffect(() => {
+    apiRequest<{ categories: ApiCategory[] }>('categories')
+      .then(({ categories: serverCategories }) => {
+        const categoryImages: Record<string, string> = {
+          'menu-praktis': practical,
+          'menu-sehat': healthy,
+          'menu-keluarga': family,
+          'menu-mahasiswa': student,
+        };
+        setCatalog(serverCategories.filter((category) => category.slug !== 'food-kit').map((category) => ({
+          slug: category.slug,
+          title: category.name,
+          description: category.description,
+          image: categoryImages[category.image] ?? practical,
+          count: category.product_count ?? 0,
+        })));
+      })
+      .catch((error: unknown) => console.error('Unable to load categories.', error));
+  }, []);
+
   return (
     <main className="categories-page">
       <header className="categories-header">
@@ -51,10 +82,10 @@ function Categories() {
         </nav>
 
         <div className="categories-actions">
-          <a className="categories-basket" href="#keranjang" aria-label="Keranjang belanja">
+          <a className="categories-basket" href="/cart" aria-label="Keranjang belanja">
             <img src={basket} alt="" />
           </a>
-          <button className="categories-avatar" type="button" aria-label="Profil pengguna">
+          <button className="categories-avatar" type="button" aria-label="Profil pengguna" onClick={() => { window.location.href = '/profile-page-1'; }}>
             <img src={avatar} alt="" />
           </button>
         </div>
@@ -67,26 +98,20 @@ function Categories() {
         </div>
 
         <div className="categories-grid">
-          {categories.map((category) => (
+          {catalog.map((category) => (
             <article className="category-card" key={category.title}>
               <div className="category-card__image">
                 <img src={category.image} alt="" />
-                <span>2 Menu</span>
+                <span>{category.count} Menu</span>
               </div>
               <div className="category-card__body">
                 <h2>{category.title}</h2>
                 <p>{category.description}</p>
-                <a href={
-                  category.title === 'Menu Praktis'
-                    ? '/practical-menu'
-                    : category.title === 'Menu Sehat'
-                      ? '/healthy-menu'
-                      : category.title === 'Menu Keluarga'
-                        ? '/family-menu'
-                        : category.title === 'Menu Mahasiswa'
-                          ? '/student-menu'
-                          : '/food-kits'
-                }>Lihat Menu</a>
+                <a href={category.slug === 'menu-praktis' ? '/practical-menu'
+                  : category.slug === 'menu-sehat' ? '/healthy-menu'
+                    : category.slug === 'menu-keluarga' ? '/family-menu'
+                      : category.slug === 'menu-mahasiswa' ? '/student-menu'
+                        : '/food-kits'}>Lihat Menu</a>
               </div>
             </article>
           ))}

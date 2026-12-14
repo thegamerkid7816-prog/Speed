@@ -1,0 +1,316 @@
+.admin-membership-page .admin-menu button,
+.admin-membership-page .admin-menu a {
+  box-sizing: border-box;
+}
+
+.admin-membership-page .admin-product-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-membership-plan {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.8fr) minmax(0, 1.2fr);
+  margin-bottom: 15px;
+  overflow: hidden;
+  border: 1px solid #e8ece6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-membership-plan__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 21px;
+  background: linear-gradient(140deg, #f1f7f0, #fff);
+}
+
+.admin-membership-plan__top {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.admin-membership-plan__icon {
+  display: grid;
+  width: 41px;
+  height: 41px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e5f0e5;
+}
+
+.admin-membership-plan__icon img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.admin-membership-plan__badge {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #eaf5ec;
+  color: #347b50;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.admin-membership-plan__summary .admin-eyebrow {
+  color: #8b9b8c;
+}
+
+.admin-membership-plan__summary h2 {
+  margin: 7px 0 0;
+  color: #234431;
+  font-size: 20px;
+}
+
+.admin-membership-plan__summary > p {
+  max-width: 290px;
+  margin: 8px 0 0;
+  color: #78867b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-membership-plan__price {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 17px 0;
+}
+
+.admin-membership-plan__price strong {
+  color: #234431;
+  font-size: 23px;
+}
+
+.admin-membership-plan__price span {
+  color: #879188;
+  font-size: 10px;
+}
+
+.admin-membership-plan__summary .admin-product-add {
+  margin-top: auto;
+}
+
+.admin-membership-plan__benefits {
+  padding: 22px;
+}
+
+.admin-membership-plan__benefits h3 {
+  margin: 0 0 15px;
+  color: #344a39;
+  font-size: 12px;
+}
+
+.admin-membership-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-membership-benefit {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-membership-benefit > span:first-child {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: #f3f6f1;
+}
+
+.admin-membership-benefit img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.admin-membership-benefit p {
+  margin: 0;
+  color: #637166;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-membership-benefit__check {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: #eaf5ec;
+  color: #347b50;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-membership-plan__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0ec;
+}
+
+.admin-membership-plan__metrics div {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-membership-plan__metrics strong {
+  color: #347b50;
+  font-size: 15px;
+}
+
+.admin-membership-plan__metrics span {
+  color: #89938a;
+  font-size: 9px;
+}
+
+.admin-membership-members .admin-product-panel__heading {
+  align-items: center;
+}
+
+.admin-membership-members .admin-product-search input {
+  width: 185px;
+}
+
+.admin-membership-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-membership-table th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e9ece7;
+  background: #fafbf9;
+  color: #89938a;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-membership-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f2ef;
+  color: #667368;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.admin-membership-member {
+  display: flex;
+  min-width: 185px;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-membership-member > span:first-child {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5ed;
+  color: #347b50;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-membership-member > span:last-child {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-membership-member strong {
+  color: #405347;
+  font-size: 10px;
+}
+
+.admin-membership-member small {
+  color: #909990;
+  font-size: 9px;
+}
+
+.admin-membership-points {
+  color: #77803f;
+  font-size: 10px;
+}
+
+.admin-membership-page .admin-product-panel__heading > .admin-product-search {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .admin-membership-plan {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-membership-plan__summary > p {
+    max-width: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-membership-page .admin-product-stats {
+    gap: 7px;
+  }
+
+  .admin-membership-page .admin-product-stats article {
+    padding: 11px;
+  }
+
+  .admin-membership-page .admin-product-stats strong {
+    font-size: 17px;
+  }
+
+  .admin-membership-page .admin-product-stats span {
+    font-size: 9px;
+  }
+
+  .admin-membership-members .admin-product-panel__heading {
+    align-items: stretch;
+  }
+
+  .admin-membership-page .admin-product-panel__heading > .admin-product-search {
+    flex-basis: 34px;
+  }
+
+  .admin-membership-members .admin-product-search input {
+    width: 100%;
+  }
+
+  .admin-membership-benefits {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-membership-plan__summary,
+  .admin-membership-plan__benefits {
+    padding: 17px;
+  }
+
+  .admin-membership-plan__metrics {
+    gap: 5px;
+  }
+
+  .admin-membership-plan__metrics strong {
+    font-size: 13px;
+  }
+}

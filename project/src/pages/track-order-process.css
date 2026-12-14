@@ -1,0 +1,242 @@
+.track-order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  align-items: start;
+  gap: 24px;
+}
+
+.track-order-main-column {
+  display: grid;
+  gap: 18px;
+}
+
+.track-order-status,
+.track-order-delivery {
+  border: 1px solid #eae5da;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px #26392b08;
+}
+
+.track-order-status {
+  padding: clamp(20px, 3vw, 30px);
+}
+
+.track-order-status__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.track-order-status__heading h2 {
+  margin: 8px 0 0;
+  color: #173a2b;
+  font-size: clamp(20px, 2.8vw, 25px);
+}
+
+.track-order-status__badge {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #fff3df;
+  color: #926b35;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.track-order-demo-note {
+  margin: 18px 0 26px;
+  padding: 12px 14px;
+  border: 1px solid #ebd7b4;
+  border-radius: 8px;
+  background: #fff8ed;
+  color: #806b4e;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.track-order-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-order-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  min-height: 78px;
+  color: #91988f;
+}
+
+.track-order-step:not(:last-child)::after {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: #e7e9e3;
+  content: '';
+}
+
+.track-order-step.is-complete {
+  color: #245c3e;
+}
+
+.track-order-step__marker {
+  z-index: 1;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #dfe3dc;
+  border-radius: 50%;
+  background: #fff;
+  color: #979d94;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.track-order-step.is-complete .track-order-step__marker {
+  border-color: #347b50;
+  background: #347b50;
+  color: #fff;
+}
+
+.track-order-step__content h3 {
+  margin: 2px 0 5px;
+  color: #46564a;
+  font-size: 14px;
+}
+
+.track-order-step.is-complete .track-order-step__content h3 {
+  color: #245c3e;
+}
+
+.track-order-step__content p {
+  margin: 0;
+  color: #858c84;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.track-order-step__state {
+  padding-top: 4px;
+  color: #347b50;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.track-order-next-step {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 0 15px;
+  border: 1px solid #dfe7df;
+  border-radius: 8px;
+  color: #245c3e;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.track-order-next-step:hover {
+  border-color: #347b50;
+  background: #f7fbf7;
+}
+
+.track-order-delivery {
+  padding: 24px;
+}
+
+.track-order-delivery .checkout-section-heading {
+  margin-bottom: 16px;
+}
+
+.track-order-address {
+  padding: 16px;
+  border-radius: 9px;
+  background: #fbfaf6;
+  color: #657166;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.track-order-address strong {
+  color: #2a4634;
+}
+
+.track-order-address p {
+  margin: 5px 0 0;
+}
+
+.track-order-address small {
+  display: block;
+  margin-top: 9px;
+  color: #828980;
+}
+
+.track-order-summary {
+  position: sticky;
+  top: 18px;
+}
+
+.track-order-summary__customer {
+  display: grid;
+  gap: 5px;
+  margin: 16px 0 18px;
+  padding-top: 14px;
+  border-top: 1px solid #efede7;
+  font-size: 12px;
+}
+
+.track-order-summary__customer span {
+  color: #7d867e;
+}
+
+.track-order-summary__customer strong {
+  color: #344a39;
+}
+
+.track-order-summary__button {
+  display: flex;
+  text-decoration: none;
+}
+
+.track-order-empty {
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .track-order-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+@media (max-width: 740px) {
+  .track-order-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .track-order-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .track-order-step {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .track-order-step__state {
+    grid-column: 2;
+    padding: 0 0 12px;
+  }
+}

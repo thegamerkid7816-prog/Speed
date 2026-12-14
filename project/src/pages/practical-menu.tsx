@@ -47,10 +47,10 @@ function PracticalMenu() {
         </nav>
 
         <div className="practical-actions">
-          <a className="practical-basket" href="#keranjang" aria-label="Keranjang belanja">
+          <a className="practical-basket" href="/cart" aria-label="Keranjang belanja">
             <img src={basket} alt="" />
           </a>
-          <button className="practical-avatar" type="button" aria-label="Profil pengguna">
+          <button className="practical-avatar" type="button" aria-label="Profil pengguna" onClick={() => { window.location.href = '/profile-page-1'; }}>
             <img src={avatar} alt="" />
           </button>
         </div>

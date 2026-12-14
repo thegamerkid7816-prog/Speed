@@ -1,0 +1,136 @@
+.payment-demo-note {
+  margin: 14px 0 -7px;
+  color: #8a7355;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.payment-success-card {
+  display: grid;
+  justify-items: center;
+  width: min(660px, 100%);
+  box-sizing: border-box;
+  margin: 38px auto 16px;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid #eae5da;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px #26392b0c;
+  text-align: center;
+}
+
+.payment-success-card__check {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 20px;
+  place-items: center;
+  border: 8px solid #e9f4e8;
+  border-radius: 50%;
+  background: #2f8451;
+  color: #fff;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.payment-success-card .checkout-eyebrow {
+  color: #368051;
+}
+
+.payment-success-card h1 {
+  margin: 8px 0;
+  color: #173a2b;
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: -0.8px;
+}
+
+.payment-success-card__intro {
+  margin: 0;
+  color: #758076;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.payment-success-card__demo-note {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 21px;
+  padding: 12px 14px;
+  border: 1px solid #ebd7b4;
+  border-radius: 8px;
+  background: #fff8ed;
+  color: #806b4e;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.payment-success-card__details {
+  display: grid;
+  width: 100%;
+  margin-top: 23px;
+  border-top: 1px solid #efede7;
+}
+
+.payment-success-card__details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 13px 0;
+  border-bottom: 1px solid #efede7;
+  text-align: left;
+}
+
+.payment-success-card__details span {
+  color: #7d867e;
+  font-size: 12px;
+}
+
+.payment-success-card__details strong {
+  color: #344a39;
+  font-size: 12px;
+  text-align: right;
+}
+
+.payment-success-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.payment-success-card__secondary {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border: 1px solid #174b35;
+  border-radius: 8px;
+  color: #174b35;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.payment-success-empty {
+  margin-top: 38px;
+}
+
+.payment-success-empty h1 {
+  margin: 0;
+  color: #213b2d;
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.payment-success-empty p {
+  margin: 12px 0 20px;
+}
+
+@media (max-width: 480px) {
+  .payment-success-card__details > div {
+    align-items: flex-start;
+  }
+}

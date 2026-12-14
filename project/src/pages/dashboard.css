@@ -159,10 +159,11 @@
   flex-direction: column;
   margin: 0;
   color: #065308;
-  font-family: "Arial Black", Impact, sans-serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 50px;
-  line-height: 1.24;
-  letter-spacing: -1px;
+  font-weight: 900;
+  line-height: 1.18;
+  letter-spacing: -0.5px;
 }
 
 .dashboard-hero__copy h1 span:first-child {
@@ -172,13 +173,13 @@
 .dashboard-hero__copy p {
   margin: 22px 0 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 43px;
+  font-size: 22px;
   line-height: 1.1;
 }
 
 .dashboard-hero__copy p + p {
   margin-top: 8px;
-  font-size: 35px;
+  font-size: 18px;
 }
 
 .dashboard-hero__copy a {
@@ -190,7 +191,9 @@
   border-radius: 5px;
   background: #136816;
   color: #fff;
-  font-size: 40px;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
 }
 
@@ -231,7 +234,7 @@
 .dashboard-steps article h3 {
   margin: 16px 0 10px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 23px;
+  font-size: 18px;
   line-height: 1.2;
   text-align: left;
 }
@@ -239,7 +242,7 @@
 .dashboard-steps article p {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 23px;
+  font-size: 15px;
   line-height: 1.35;
   text-align: center;
 }
@@ -255,7 +258,7 @@
   max-width: 1217px;
   margin: 28px auto 56px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 32px;
+  font-size: 21px;
   line-height: 1.45;
 }
 
@@ -332,8 +335,9 @@
   border-radius: 7px;
   background: #000;
   color: #fff;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 41px;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
 }
 
@@ -353,7 +357,7 @@
 
 .dashboard-benefits__intro {
   margin: 0 0 48px;
-  font-size: 28px;
+  font-size: 19px;
 }
 
 .dashboard-benefit {
@@ -376,8 +380,8 @@
 
 .dashboard-benefit__icon--book { background: #e4e3db; color: #5c5c54; }
 .dashboard-benefit__icon--clock { background: #ffb47e; color: #7a3e14; }
-.dashboard-benefit h3 { margin: 0 0 8px; font-size: 27px; }
-.dashboard-benefit p { max-width: 612px; margin: 0; font-size: 25px; line-height: 1.25; }
+.dashboard-benefit h3 { margin: 0 0 8px; font-size: 18px; }
+.dashboard-benefit p { max-width: 612px; margin: 0; font-size: 16px; line-height: 1.35; }
 
 .dashboard-benefits__image {
   display: grid;
@@ -400,7 +404,7 @@
   text-align: center;
 }
 
-.dashboard-how h2 { font-size: 40px; }
+.dashboard-how h2 { font-size: 34px; }
 .dashboard-how__steps {
   position: relative;
   display: grid;
@@ -436,8 +440,8 @@
   font-size: 30px;
 }
 
-.dashboard-how__steps h3 { margin: 0 0 12px; font-size: 27px; }
-.dashboard-how__steps p { max-width: 364px; margin: 0 auto; font-size: 23px; line-height: 1.35; }
+.dashboard-how__steps h3 { margin: 0 0 12px; font-size: 18px; }
+.dashboard-how__steps p { max-width: 364px; margin: 0 auto; font-size: 15px; line-height: 1.4; }
 
 .dashboard-membership {
   display: grid;
@@ -533,8 +537,8 @@
 .dashboard-footer p,
 .dashboard-footer a {
   color: #404943;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
 }
 
@@ -613,11 +617,11 @@
   .dashboard-hero__image { top: 0; width: 100%; height: 100%; object-position: 65% center; }
   .dashboard-hero__overlay { top: 0; width: 100%; height: 100%; background: rgba(93, 54, 0, 0.55); }
   .dashboard-hero__copy { display: flex; height: 100%; flex-direction: column; justify-content: center; padding: 24px; color: #fff; }
-  .dashboard-hero__copy h1 { width: 100%; color: #fff; font-size: 38px; }
+  .dashboard-hero__copy h1 { width: 100%; color: #fff; font-size: 34px; }
   .dashboard-hero__copy h1 span:first-child { color: #79dc6d; }
-  .dashboard-hero__copy p { color: #fff; font-size: 25px; }
-  .dashboard-hero__copy p + p { font-size: 21px; }
-  .dashboard-hero__copy a { width: 220px; height: 58px; font-size: 28px; }
+  .dashboard-hero__copy p { color: #fff; font-size: 20px; }
+  .dashboard-hero__copy p + p { font-size: 16px; }
+  .dashboard-hero__copy a { width: 220px; height: 58px; font-size: 17px; }
 
   .dashboard-steps { min-height: 0; padding: 54px 20px; }
   .dashboard-steps h2, .dashboard-menu h2, .dashboard-how h2 { font-size: 28px; }
@@ -626,25 +630,25 @@
   .dashboard-steps article h3, .dashboard-steps article p { text-align: center; }
 
   .dashboard-menu { min-height: 0; padding: 54px 20px; }
-  .dashboard-menu > p { margin: 20px auto 34px; font-size: 18px; }
+  .dashboard-menu > p { margin: 20px auto 34px; font-size: 16px; }
   .dashboard-menu__grid { height: auto; grid-template-columns: 1fr; grid-template-rows: none; }
   .dashboard-menu-card { height: 260px; grid-column: auto; grid-row: auto; }
-  .dashboard-menu__button { width: 220px; height: 56px; margin-top: 34px; font-size: 28px; }
+  .dashboard-menu__button { width: 220px; height: 56px; margin-top: 34px; font-size: 17px; }
 
   .dashboard-benefits { grid-template-columns: 1fr; padding: 54px 20px; }
   .dashboard-benefits__copy h2 { font-size: 30px; }
-  .dashboard-benefits__intro { font-size: 20px; }
+  .dashboard-benefits__intro { font-size: 17px; }
   .dashboard-benefit { grid-template-columns: 56px 1fr; }
   .dashboard-benefit__icon { width: 56px; height: 56px; }
-  .dashboard-benefit h3 { font-size: 20px; }
-  .dashboard-benefit p { font-size: 17px; }
+  .dashboard-benefit h3 { font-size: 17px; }
+  .dashboard-benefit p { font-size: 15px; }
   .dashboard-benefits__image { margin-top: 40px; }
   .dashboard-benefits__image img { height: 380px; }
 
   .dashboard-how { min-height: 0; padding: 54px 20px; }
   .dashboard-how__steps { grid-template-columns: 1fr; gap: 32px; }
   .dashboard-how__steps::before { display: none; }
-  .dashboard-how__steps p { font-size: 17px; }
+  .dashboard-how__steps p { font-size: 15px; }
 
   .dashboard-membership { width: calc(100% - 40px); min-height: 0; margin: 40px auto; grid-template-columns: 1fr; gap: 32px; padding: 32px 24px; }
   .dashboard-membership__copy h2 { font-size: 26px; line-height: 34px; }
