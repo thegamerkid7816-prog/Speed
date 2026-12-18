@@ -84,7 +84,7 @@ function TrackOrderProcess() {
                   <span className="track-order-status__badge">{order?.status}</span>
                 </div>
                 <p className="track-order-demo-note" role="status">
-                  Pesanan {order?.id} tersimpan. Status ini diperbarui dari database oleh tim DAPO.
+                  Pesanan {order.id} · Pembayaran {order.paymentStatus} · Status diperbarui otomatis dari database.
                 </p>
                 {error && <p role="alert">{error}</p>}
                 <ol className="track-order-timeline">
@@ -99,9 +99,16 @@ function TrackOrderProcess() {
                     </li>
                   ))}
                 </ol>
-                <a className="track-order-next-step" href={order?.status === 'Selesai' ? '/track_order_finished' : order?.status === 'Dikirim' ? '/track_order_send' : '/track_order_process'}>
-                  {order?.status === 'Dikirim' ? 'Lihat detail pengiriman' : order?.status === 'Selesai' ? 'Lihat pesanan selesai' : 'Periksa status pesanan'} <span aria-hidden="true">→</span>
-                </a>
+                {order.status === 'Menunggu' && (
+                  <a className="track-order-next-step" href="/payment">Lihat status pembayaran <span aria-hidden="true">→</span></a>
+                )}
+                {order.status === 'Dikirim' && (
+                  <a className="track-order-next-step" href="/track_order_send">Lihat detail pengiriman <span aria-hidden="true">→</span></a>
+                )}
+                {order.status === 'Selesai' && (
+                  <a className="track-order-next-step" href="/track_order_arrived">Lihat pesanan tiba <span aria-hidden="true">→</span></a>
+                )}
+                {order.status === 'Dibatalkan' && <p role="status">Pesanan ini telah dibatalkan.</p>}
               </section>
 
               <section className="checkout-card track-order-delivery">

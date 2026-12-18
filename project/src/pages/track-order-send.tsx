@@ -65,12 +65,14 @@ function TrackOrderSend() {
           <p>Informasi perjalanan pesanan dan tujuan pengiriman Anda.</p>
         </div>
 
-        {!hasOrder || !checkoutDetails ? (
+        {!hasOrder || !checkoutDetails || (order.status !== 'Dikirim' && order.status !== 'Selesai') ? (
           <section className="checkout-empty track-order-empty">
             <div className="checkout-empty__icon" aria-hidden="true">⌖</div>
-            <h2>Belum ada pengiriman untuk dilacak</h2>
-            <p>Checkout terlebih dahulu untuk mendapatkan nomor pesanan dan akses pelacakan.</p>
-            <a className="checkout-primary" href="/cart">Kembali ke Cart</a>
+            <h2>{!hasOrder ? 'Belum ada pengiriman untuk dilacak' : order.status === 'Dibatalkan' ? 'Pesanan dibatalkan' : 'Pesanan belum dikirim'}</h2>
+            <p>{error || (!hasOrder
+              ? 'Checkout terlebih dahulu untuk mendapatkan nomor pesanan dan akses pelacakan.'
+              : 'Detail pengiriman akan tersedia setelah status pesanan diperbarui menjadi Dikirim.')}</p>
+            <a className="checkout-primary" href={hasOrder ? '/track_order_process' : '/cart'}>{hasOrder ? 'Lihat status pesanan' : 'Kembali ke Cart'}</a>
           </section>
         ) : (
           <div className="track-order-send-layout">
@@ -111,8 +113,8 @@ function TrackOrderSend() {
                     </li>
                   ))}
                 </ol>
-                <a className="track-order-next-step" href={order?.status === 'Selesai' ? '/track_order_arrived' : '/track_order_process'}>
-                  {order?.status === 'Selesai' ? 'Lihat pesanan yang tiba' : 'Lihat status pesanan'} <span aria-hidden="true">→</span>
+                <a className="track-order-next-step" href={order.status === 'Selesai' ? '/track_order_arrived' : '/track_order_process'}>
+                  {order.status === 'Selesai' ? 'Lihat pesanan yang tiba' : 'Lacak pesanan'} <span aria-hidden="true">→</span>
                 </a>
               </section>
 

@@ -63,11 +63,11 @@ function TrackOrderArrived() {
           <p>Terima kasih telah memilih DAPO untuk momen memasak di rumah.</p>
         </div>
 
-        {!hasOrder || !checkoutDetails || order.status !== 'Selesai' ? (
+        {!hasOrder || !checkoutDetails || order.status !== 'Selesai' || order.paymentStatus !== 'Dibayar' ? (
           <section className="checkout-empty track-order-empty">
             <div className="checkout-empty__icon" aria-hidden="true">⌖</div>
             <h2>{hasOrder ? `Status pesanan: ${order.status}` : 'Belum ada pesanan untuk ditampilkan'}</h2>
-            <p>{error || 'Halaman pesanan tiba akan tersedia setelah admin menandai pesanan selesai.'}</p>
+            <p>{error || 'Halaman pesanan tiba tersedia setelah pesanan diselesaikan dan pembayarannya tercatat.'}</p>
             <a className="checkout-primary" href={hasOrder ? '/track_order_process' : '/cart'}>
               {hasOrder ? 'Lihat status pesanan' : 'Kembali ke Cart'}
             </a>
@@ -92,7 +92,7 @@ function TrackOrderArrived() {
                 <div className="track-order-status__heading">
                   <div>
                     <span className="checkout-eyebrow">PERJALANAN PESANAN</span>
-                    <h2>Semua tahap dalam pratinjau</h2>
+                    <h2>Perjalanan pesanan</h2>
                   </div>
                   <span className="track-order-status__badge">{order.status}</span>
                 </div>

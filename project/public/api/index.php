@@ -618,21 +618,82 @@ try {
             if (!in_array($status, $validStatuses, true)) {
                 respond(422, ['error' => 'Status pesanan tidak valid.']);
             }
+            $paymentStatus = isset($input['paymentStatus']) ? (string) $input['paymentStatus'] : null;
+            $validPaymentStatuses = ['Menunggu', 'Dibayar', 'Gagal'];
+            if ($paymentStatus !== null && !in_array($paymentStatus, $validPaymentStatuses, true)) {
+                respond(422, ['error' => 'Status pembayaran tidak valid.']);
+            }
+
             $pdo->beginTransaction();
-            $statement = $pdo->prepare('SELECT id, status FROM orders WHERE order_number = :number FOR UPDATE');
-            $statement->execute(['number' => $number]);
-            $order = $statement->fetch();
-            if (!$order) {
-                $pdo->rollBack();
-                respond(404, ['error' => 'Pesanan tidak ditemukan.']);
+            try {
+                $statement = $pdo->prepare('SELECT id, status, payment_status, payment_method FROM orders WHERE order_number = :number FOR UPDATE');
+                $statement->execute(['number' => $number]);
+                $order = $statement->fetch();
+                if (!$order) {
+                    $pdo->rollBack();
+                    respond(404, ['error' => 'Pesanan tidak ditemukan.']);
+                }
+
+                $allowedTransitions = [
+                    'Menunggu' => ['Menunggu', 'Diproses', 'Dibatalkan'],
+                    'Diproses' => ['Diproses', 'Dikirim', 'Dibatalkan'],
+                    'Dikirim' => ['Dikirim', 'Selesai'],
+                    'Selesai' => ['Selesai'],
+                    'Dibatalkan' => ['Dibatalkan'],
+                ];
+                if (!in_array($status, $allowedTransitions[$order['status']], true)) {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Status pesanan harus diperbarui secara berurutan.']);
+                }
+
+                $nextPaymentStatus = $paymentStatus ?? $order['payment_status'];
+                if ($order['status'] === 'Dibatalkan' && $nextPaymentStatus !== $order['payment_status']) {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Pembayaran pesanan yang dibatalkan tidak dapat diubah.']);
+                }
+                if ($order['payment_status'] === 'Dibayar' && $nextPaymentStatus !== 'Dibayar') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Pembayaran yang sudah terkonfirmasi tidak dapat dibatalkan dari panel ini.']);
+                }
+                if ($nextPaymentStatus === 'Dibayar' && $order['payment_method'] === 'cash-on-delivery' && $status !== 'Selesai') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Pembayaran COD baru tercatat setelah pesanan diselesaikan.']);
+                }
+                if ($nextPaymentStatus === 'Gagal' && $status !== 'Menunggu') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Pembayaran gagal hanya dapat dicatat sebelum pesanan diproses.']);
+                }
+                if ($status === 'Dibatalkan' && $order['payment_status'] === 'Dibayar') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Pesanan sudah dibayar. Proses pengembalian dana harus diselesaikan sebelum pembatalan.']);
+                }
+                if (in_array($status, ['Diproses', 'Dikirim', 'Selesai'], true)
+                    && $order['payment_method'] !== 'cash-on-delivery'
+                    && $nextPaymentStatus !== 'Dibayar') {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Konfirmasi pembayaran terlebih dahulu sebelum memproses pesanan.']);
+                }
+
+                if ($status === 'Selesai' && $order['payment_method'] === 'cash-on-delivery') {
+                    $nextPaymentStatus = 'Dibayar';
+                }
+                if ($status === 'Dibatalkan' && $order['status'] !== 'Dibatalkan') {
+                    $restoreStock = $pdo->prepare('UPDATE products p JOIN order_items oi ON oi.product_id = p.id SET p.stock = p.stock + oi.quantity WHERE oi.order_id = :order_id');
+                    $restoreStock->execute(['order_id' => $order['id']]);
+                }
+                $statement = $pdo->prepare('UPDATE orders SET status = :status, payment_status = :payment_status WHERE id = :id');
+                $statement->execute([
+                    'status' => $status,
+                    'payment_status' => $nextPaymentStatus,
+                    'id' => $order['id'],
+                ]);
+                $pdo->commit();
+            } catch (Throwable $error) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $error;
             }
-            if ($status === 'Dibatalkan' && $order['status'] !== 'Dibatalkan') {
-                $restoreStock = $pdo->prepare('UPDATE products p JOIN order_items oi ON oi.product_id = p.id SET p.stock = p.stock + oi.quantity WHERE oi.order_id = :order_id');
-                $restoreStock->execute(['order_id' => $order['id']]);
-            }
-            $statement = $pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
-            $statement->execute(['status' => $status, 'id' => $order['id']]);
-            $pdo->commit();
             respond(200, ['orders' => orderRows($pdo, null)]);
         }
         header('Allow: GET, POST, PATCH');

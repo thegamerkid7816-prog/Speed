@@ -31,7 +31,7 @@ Run `npm run build`, copy the contents of `project\dist` to `C:\xampp\htdocs\dap
 - Customer registration, sign-in/out, profile, and password changes for authenticated users
 - Admin-only authentication and category/product CRUD
 - Product catalog, inventory validation, and order creation with server-calculated totals
-- Customer/guest order lookup and admin order-status updates
+- Customer/guest order lookup, live tracking refresh, sequential admin order-status updates, and verified payment-status updates
 - Reviews for completed orders and membership-plan/member administration
 
-Online card, bank-transfer, or e-wallet payments are **not** processed yet: no payment-gateway credentials or provider are configured. Those orders are saved with payment status `Menunggu`; cash-on-delivery orders are recorded but are not marked paid automatically. Courier tracking numbers and password-reset email delivery also require external integrations. Do not mark an order paid until payment has been independently confirmed.
+Online card, bank-transfer, or e-wallet payments are **not** processed automatically yet: no payment-gateway credentials or provider are configured. Online orders stay at payment status `Menunggu` until an administrator verifies the payment in Admin → Pesanan; only then can they be moved into processing. COD orders are marked paid when the administrator marks the order `Selesai`. The customer tracking pages refresh the current order status from the API every five seconds. Courier tracking numbers and password-reset email delivery also require external integrations. Do not mark an order paid until payment has been independently confirmed.

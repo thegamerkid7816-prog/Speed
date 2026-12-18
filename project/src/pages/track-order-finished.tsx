@@ -65,11 +65,11 @@ function TrackOrderFinished() {
           <p>Terima kasih telah menjadi bagian dari perjalanan DAPO.</p>
         </div>
 
-        {!hasOrder || !checkoutDetails || order.status !== 'Selesai' ? (
+        {!hasOrder || !checkoutDetails || order.status !== 'Selesai' || order.paymentStatus !== 'Dibayar' ? (
           <section className="checkout-empty track-order-empty">
             <div className="checkout-empty__icon" aria-hidden="true">⌖</div>
             <h2>{hasOrder ? `Status pesanan: ${order.status}` : 'Belum ada pesanan yang selesai'}</h2>
-            <p>{error || 'Halaman ini akan tersedia setelah admin menandai pesanan selesai.'}</p>
+            <p>{error || 'Halaman ini tersedia setelah pesanan diselesaikan dan pembayarannya tercatat.'}</p>
             <a className="checkout-primary" href={hasOrder ? '/track_order_process' : '/cart'}>
               {hasOrder ? 'Lihat status pesanan' : 'Kembali ke Cart'}
             </a>

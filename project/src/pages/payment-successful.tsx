@@ -1,11 +1,8 @@
-import { useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
 import avatar from '../assets/membership/avatar.png';
-import { readCart } from '../cart';
-import { readCheckoutDetails } from '../checkoutOrder';
-import { foodKitProducts } from '../foodKitCatalog';
+import { useTrackedOrder } from '../useTrackedOrder';
 import './checkout.css';
 import './payment.css';
 import './payment-successful.css';
@@ -13,17 +10,11 @@ import './payment-successful.css';
 const formatPrice = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
 function PaymentSuccessful() {
-  const [cart] = useState(readCart);
-  const [checkoutDetails] = useState(readCheckoutDetails);
-  const [isDemoSuccess] = useState(() => window.sessionStorage.getItem('dapo-payment-demo-success') === 'true');
-  const cartProducts = cart.flatMap((line) => {
-    const product = foodKitProducts.find((item) => item.slug === line.slug);
-    return product ? [{ ...product, quantity: line.quantity }] : [];
-  });
-  const subtotal = cartProducts.reduce((total, item) => total + item.price * item.quantity, 0);
-  const delivery = cartProducts.length === 0 || subtotal >= 150000 ? 0 : 15000;
-  const hasOrder = cartProducts.length > 0 && checkoutDetails !== null;
-  const showSuccess = isDemoSuccess && hasOrder;
+  const { order, error } = useTrackedOrder();
+  const checkoutDetails = order?.details ?? null;
+  const cartProducts = order?.items ?? [];
+  const hasOrder = order !== null && checkoutDetails !== null;
+  const showSuccess = hasOrder && order.paymentStatus === 'Dibayar';
 
   return (
     <main className="checkout-page payment-page payment-successful-page">
@@ -59,13 +50,10 @@ function PaymentSuccessful() {
             <div className="payment-success-card__check" aria-hidden="true">✓</div>
             <span className="checkout-eyebrow">PAYMENT_SUCCESSFUL</span>
             <h1 id="payment-success-title">Pembayaran Berhasil!</h1>
-            <p className="payment-success-card__intro">Terima kasih, {checkoutDetails.name}. Konfirmasi simulasi pembayaran Anda sudah selesai.</p>
-            <div className="payment-success-card__demo-note" role="note">
-              Ini hanya pratinjau alur antarmuka. Tidak ada pembayaran sungguhan yang diproses dan keranjang Anda tetap tersimpan.
-            </div>
+            <p className="payment-success-card__intro">Terima kasih, {checkoutDetails?.name}. Pembayaran pesanan {order.id} telah dikonfirmasi.</p>
             <div className="payment-success-card__details">
               <div><span>Metode Pembayaran</span><strong>{checkoutDetails.payment === 'bank-transfer' ? 'Transfer Bank' : checkoutDetails.payment === 'e-wallet' ? 'E-Wallet' : 'Bayar di Tempat'}</strong></div>
-              <div><span>Total Pesanan</span><strong>{formatPrice(subtotal + delivery)}</strong></div>
+              <div><span>Total Pesanan</span><strong>{formatPrice(order.total)}</strong></div>
               <div><span>Alamat Pengiriman</span><strong>{checkoutDetails.address}, {checkoutDetails.city}</strong></div>
               <div><span>Jumlah Menu</span><strong>{cartProducts.length} item</strong></div>
             </div>
@@ -79,9 +67,11 @@ function PaymentSuccessful() {
         ) : (
           <section className="checkout-empty payment-success-empty">
             <div className="checkout-empty__icon" aria-hidden="true">!</div>
-            <h1>Belum ada pembayaran berhasil</h1>
-            <p>Halaman ini hanya menampilkan konfirmasi setelah memilih pratinjau pembayaran dari halaman Payment.</p>
-            <a className="checkout-primary" href={hasOrder ? '/payment' : '/cart'}>{hasOrder ? 'Kembali ke Payment' : 'Kembali ke Cart'}</a>
+            <h1>{hasOrder ? 'Pembayaran belum dikonfirmasi' : 'Belum ada pesanan'}</h1>
+            <p>{error || (hasOrder
+              ? 'Halaman ini akan menampilkan konfirmasi setelah pembayaran diverifikasi admin atau pembayaran COD selesai.'
+              : 'Buat pesanan terlebih dahulu untuk melihat status pembayaran.')}</p>
+            <a className="checkout-primary" href={hasOrder ? '/payment' : '/cart'}>{hasOrder ? 'Lihat status pembayaran' : 'Kembali ke Cart'}</a>
           </section>
         )}
       </section>
