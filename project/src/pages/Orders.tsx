@@ -1,3 +1,4 @@
+import SnapPayment from './SnapPayment';
 import { useEffect, useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
@@ -13,7 +14,7 @@ import './commerce.css';
 
 type Order = {
   id: string; orderedAt: string; address: string;
-  status: string; total: number; delivery: number; paymentMethod: string; paymentStatus: string;
+  online: boolean; status: string; total: number; delivery: number; paymentMethod: string; paymentStatus: string;
   items: {name: string; image: string; slug: string | null; reviewed: boolean; quantity: number; price: number}[];
 };
 const tabs = ['Pesanan Diproses', 'Dalam Pengiriman', 'Pesanan Sampai', 'Riwayat Pesanan'];
@@ -37,7 +38,7 @@ export default function Orders({tracking = false}: {tracking?: boolean}) {
   const [orders, setOrders] = useState<Order[]>();
   const [user, setUser] = useState<ApiUser | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState(3);
+  const [tab, setTab] = useState(window.location.pathname === '/riwayat-pesanan' ? 3 : 0);
   useEffect(() => {
     let active = true;
     let loading = false;
@@ -72,9 +73,14 @@ export default function Orders({tracking = false}: {tracking?: boolean}) {
     window.addEventListener('focus', load);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', load); };
   }, [number,tracking]);
-  const visible = orders?.filter(order => tab === 3 || (tab === 0
-    ? ['Menunggu','Diproses'].includes(order.status)
-    : order.status === (tab === 1 ? 'Dikirim' : 'Sampai')));
+  const visible = orders?.filter(order => {
+    if (tracking) return true;
+    const closed = ['Selesai','Dibatalkan'].includes(order.status) || order.paymentStatus === 'Gagal';
+    if (tab === 3) return closed;
+    if (closed) return false;
+    return tab === 0 ? ['Menunggu','Diproses'].includes(order.status) :
+      order.status === (tab === 1 ? 'Dikirim' : 'Sampai');
+  });
 
   return <main className="cart-page orders-page">
     <header className="cart-header">
@@ -118,19 +124,21 @@ export default function Orders({tracking = false}: {tracking?: boolean}) {
           !visible ? <p role="status">Memuat pesanan…</p> : !visible.length ?
           <article>Belum ada pesanan di sini. <a href="/food-kits">Pilih Food Kit</a></article> :
           visible.map(order => <article key={order.id}>
-            <div className="order-info"><span>#{order.id} · {order.orderedAt}</span><strong>{order.status}</strong></div>
-            {tracking && order.status !== 'Dibatalkan' && <ol className="order-progress" aria-label="Tahapan pengiriman">
+            <div className="order-info"><span>#{order.id} · {order.orderedAt}</span><strong>{order.paymentStatus === 'Gagal' ? 'Pembayaran gagal' : order.status}</strong></div>
+            {tracking && order.status !== 'Dibatalkan' && order.paymentStatus !== 'Gagal' && <ol className="order-progress" aria-label="Tahapan pengiriman">
               {stages.map((stage, i) => <li key={stage} className={i <= stages.indexOf(order.status) ? 'reached' : ''}
                 aria-current={stage === order.status ? 'step' : undefined}><span>{i < stages.indexOf(order.status) ? '✓' : i + 1}</span>{stage}</li>)}
             </ol>}
             {order.items.map((item, index) => <div className="order-line" key={index}>
               <img src={getFoodKitImage(item.image,item.slug ?? undefined)} alt="" />
               <div><strong>{item.name}</strong>
-                {user && order.status === 'Selesai' && item.slug && <p>{item.reviewed ? 'Sudah diulas' :
+                {user && order.status === 'Selesai' && order.paymentStatus !== 'Gagal' && item.slug && <p>{item.reviewed ? 'Sudah diulas' :
                   <a href={'/give-rating?order=' + encodeURIComponent(order.id) + '&product=' + encodeURIComponent(item.slug)}>Beri Ulasan</a>}</p>}<p>{item.quantity} × {money(item.price)}</p></div>
               <strong>{money(item.price * item.quantity)}</strong>
             </div>)}
             <div className="order-info"><span>Ongkir {money(order.delivery)}</span><strong>Total {money(order.total)}</strong></div>
+            {tracking && order.online && order.status === 'Menunggu' && order.paymentStatus === 'Menunggu' &&
+              <SnapPayment number={order.id} accessToken={user ? null : readCurrentOrder()?.accessToken} />}
             <details open={tracking}><summary>Detail pesanan</summary><p>{order.address}</p><p>{order.paymentMethod} · {order.paymentStatus}</p></details>
             <div className="order-buttons">
               {!tracking && <a href={'/track-order?order=' + encodeURIComponent(order.id)}>Lacak Pesanan</a>}

@@ -184,13 +184,13 @@ function AdminMembership() {
           <a href="/admin_order"><span>▤</span> Pesanan</a>
           <a href="/admin_product"><span>▣</span> Produk</a>
           <a href="/admin_category"><span>▧</span> Kategori</a>
-          <button type="button"><span>♙</span> Pelanggan</button>
+          <a href="/admin_customers"><span>♙</span> Pelanggan</a>
           <a className="is-active" href="/admin_membership" aria-current="page"><span>☆</span> Membership</a>
-          <button type="button"><span>☆</span> Ulasan</button>
+          <a href="/admin_reviews"><span>☆</span> Ulasan</a>
+          <a href="/admin_settings"><span>⚙</span> Pengaturan</a>
         </nav>
         <div className="admin-sidebar__bottom">
-          <div className="admin-sidebar__label">PREFERENSI</div>
-          <button type="button"><span>⚙</span> Pengaturan</button>
+          
           <button className="admin-logout" onClick={signOut} type="button"><span>↪</span> Keluar</button>
           <div className="admin-sidebar__profile">
             <img src={avatar} alt="" />

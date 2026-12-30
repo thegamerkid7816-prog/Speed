@@ -11,6 +11,9 @@ type AdminProductEntry = {
   slug: string;
   name: string;
   description: string;
+  ingredients: string;
+  tools: string;
+  steps: string;
   price: number;
   image: string;
   category: string;
@@ -21,6 +24,9 @@ type AdminProductEntry = {
 type ProductFormState = {
   name: string;
   description: string;
+  ingredients: string;
+  tools: string;
+  steps: string;
   price: string;
   imageSlug: string;
   category: string;
@@ -30,7 +36,7 @@ type ProductFormState = {
 
 const emptyForm: ProductFormState = {
   name: '',
-  description: '',
+  description: '', ingredients: '', tools: '', steps: '',
   price: '',
   imageSlug: foodKitProducts[0].slug,
   category: '',
@@ -97,6 +103,7 @@ function AdminProduct() {
       slug: product.slug,
       name: product.name,
       description: product.description,
+      ingredients: product.ingredients ?? '', tools: product.tools ?? '', steps: product.steps ?? '',
       price: product.price,
       image: product.image,
       category: product.category,
@@ -140,6 +147,7 @@ function AdminProduct() {
     setForm({
       name: product.name,
       description: product.description,
+      ingredients: product.ingredients ?? '', tools: product.tools ?? '', steps: product.steps ?? '',
       price: String(product.price),
       imageSlug: product.image,
       category: categories.some((category) => category.name === product.category) ? product.category : categories[0]?.name ?? '',
@@ -164,6 +172,7 @@ function AdminProduct() {
       slug: uniqueSlug,
       name: form.name.trim(),
       description: form.description.trim(),
+      ingredients: form.ingredients.trim(), tools: form.tools.trim(), steps: form.steps.trim(),
       price: Number(form.price),
       image: form.imageSlug,
       category: form.category,
@@ -256,13 +265,13 @@ function AdminProduct() {
           <a href="/admin_order"><span>▤</span> Pesanan</a>
           <a className="is-active" href="/admin_product" aria-current="page"><span>▣</span> Produk</a>
           <a href="/admin_category"><span>▧</span> Kategori</a>
-          <button type="button"><span>♙</span> Pelanggan</button>
+          <a href="/admin_customers"><span>♙</span> Pelanggan</a>
           <a href="/admin_membership"><span>☆</span> Membership</a>
-          <button type="button"><span>☆</span> Ulasan</button>
+          <a href="/admin_reviews"><span>☆</span> Ulasan</a>
+          <a href="/admin_settings"><span>⚙</span> Pengaturan</a>
         </nav>
         <div className="admin-sidebar__bottom">
-          <div className="admin-sidebar__label">PREFERENSI</div>
-          <button type="button"><span>⚙</span> Pengaturan</button>
+          
           <button className="admin-logout" onClick={signOut} type="button"><span>↪</span> Keluar</button>
           <div className="admin-sidebar__profile">
             <img src={avatar} alt="" />
@@ -380,6 +389,12 @@ function AdminProduct() {
             <form className="admin-product-form" onSubmit={handleSubmit}>
               <label>Nama Produk<input autoFocus maxLength={80} onChange={(event) => setForm({ ...form, name: event.target.value })} required value={form.name} /></label>
               <label>Deskripsi<textarea maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} required rows={3} value={form.description} /></label>
+              <fieldset className="recipe-fields"><legend>Resep dan persiapan</legend>
+                <small>Tulis satu bahan, alat, atau langkah per baris. Nomor langkah dibuat otomatis.</small>
+                <label>Bahan dan takaran<textarea rows={4} maxLength={8000} value={form.ingredients} placeholder="Daging sapi 300 g" onChange={event => setForm({...form, ingredients:event.target.value})} /></label>
+                <label>Peralatan<textarea rows={2} maxLength={8000} value={form.tools} placeholder="Wajan" onChange={event => setForm({...form, tools:event.target.value})} /></label>
+                <label>Cara memasak<textarea rows={5} maxLength={8000} value={form.steps} placeholder="Tumis bumbu hingga harum." onChange={event => setForm({...form, steps:event.target.value})} /></label>
+              </fieldset>
               <div className="admin-product-form__row">
                 <label>Harga (Rp)<input min="0" onChange={(event) => setForm({ ...form, price: event.target.value })} required type="number" value={form.price} /></label>
                 <label>Stok<input min="0" onChange={(event) => setForm({ ...form, stock: event.target.value })} required type="number" value={form.stock} /></label>

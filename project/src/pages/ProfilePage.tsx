@@ -135,6 +135,7 @@ function ProfilePage({ variant }: ProfilePageProps) {
             <a href="/orders">Status Pesanan</a>
             <a href="/cart">Keranjang</a>
             <a href="/membership">Keanggotaan</a>
+            <a href="/settings">Pengaturan</a>
             <a href="/">Keluar</a>
           </aside>
 

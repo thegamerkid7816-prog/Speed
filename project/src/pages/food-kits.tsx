@@ -28,6 +28,8 @@ const products = [
 ];
 
 function FoodKits() {
+  const [category] = useState(()=>new URLSearchParams(window.location.search).get('category') || undefined);
+  const [loading,setLoading] = useState(true);
   const [catalog, setCatalog] = useState<Array<(typeof products)[number] & {stock?:number}>>([]);
   const [page, setPage] = useState(0);
   const pageCount = Math.ceil(catalog.length / 8);
@@ -35,7 +37,7 @@ function FoodKits() {
   const [apiError, setApiError] = useState('');
 
   useEffect(() => {
-    fetchFoodKitProducts().then((serverProducts) => {
+    fetchFoodKitProducts(category).then((serverProducts) => {
       setCatalog(serverProducts.map((product) => {
         const preview = products.find((item) => item.slug === product.slug);
         return {
@@ -50,7 +52,7 @@ function FoodKits() {
         };
       }));
       setApiError('');
-    }).catch((error: unknown) => setApiError(getApiErrorMessage(error)));
+    }).catch((error: unknown) => setApiError(getApiErrorMessage(error))).finally(()=>setLoading(false));
   }, []);
 
   return (
@@ -81,6 +83,8 @@ function FoodKits() {
 
       <section className="foodkits-main">
         {added && <p className="basket-feedback" role="status">{added} ditambahkan. <a href="/cart">Buka keranjang →</a></p>}
+        {category && <a href="/food-kits">← Semua menu · Hapus filter {category.replace(/-/g,' ')}</a>}
+        {loading ? <p>Memuat menu…</p> : !apiError && !catalog.length && <p>Belum ada menu di kategori ini.</p>}
         {apiError && <p role="status">{apiError} <a href="/food-kits">Muat ulang</a></p>}
         <div className="foodkits-heading">
           <div>

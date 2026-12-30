@@ -154,7 +154,7 @@ function Checkout() {
                 </div>
                 <div className="checkout-payment-options">
                   <label><input defaultChecked name="payment" type="radio" value="bank-transfer" /><span className="checkout-payment-icon" aria-hidden="true">🏦</span><span><strong>Transfer Bank</strong><small>Virtual account, verifikasi otomatis</small></span><i aria-hidden="true" /></label>
-                  <label><input name="payment" type="radio" value="e-wallet" /><span className="checkout-payment-icon" aria-hidden="true">▣</span><span><strong>E-Wallet</strong><small>GoPay, OVO, atau QRIS</small></span><i aria-hidden="true" /></label>
+                  <label><input name="payment" type="radio" value="e-wallet" /><span className="checkout-payment-icon" aria-hidden="true">▣</span><span><strong>E-Wallet</strong><small>Pilih dompet digital di Midtrans</small></span><i aria-hidden="true" /></label>
                   <label><input name="payment" type="radio" value="cash-on-delivery" /><span className="checkout-payment-icon" aria-hidden="true">💵</span><span><strong>Bayar di Tempat</strong><small>Siapkan pembayaran saat pesanan tiba</small></span><i aria-hidden="true" /></label>
                 </div>
               </section>

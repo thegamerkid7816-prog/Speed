@@ -81,7 +81,7 @@ function AboutUs() {
         <div className="about-hero__overlay" aria-hidden="true" />
         <div className="about-hero__copy">
           <h1>TENTANG DAPO</h1>
-          <p>Memasak kini lebih praktis dengan Food Kit berkualitas dirancang untuk kamu yang suka masak tanpa ribet!</p>
+          <p>Kami menyiapkan bahan sesuai porsi dan resep langkah demi langkah. Kamu tinggal memasak di rumah.</p>
         </div>
       </section>
 
@@ -133,6 +133,7 @@ function AboutUs() {
         </div>
       </section>
 
+      <div className="about-link"><a className="store-action" href="/food-kits">Temukan menu untuk dapurmu →</a></div>
       <footer className="about-footer">
         <div className="about-footer__grid">
           <div>

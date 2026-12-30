@@ -7,7 +7,6 @@ import {
   adminCategoryImageOptions,
   getAdminCategoryImage,
   getAdminCategoryImageKey,
-  readAdminCategories,
   type AdminCategory as AdminCategoryItem,
 } from '../adminCategoryStore';
 import './admin-dashboard.css';
@@ -47,7 +46,7 @@ function getUniqueSlug(baseSlug: string, usedSlugs: Set<string>) {
 }
 
 function AdminCategory() {
-  const [categories, setCategories] = useState(readAdminCategories);
+  const [categories, setCategories] = useState<AdminCategoryItem[]>([]);
   const [productCounts, setProductCounts] = useState<Record<string, number>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -117,13 +116,6 @@ function AdminCategory() {
       return;
     }
 
-    const previousCategory = editingSlug ? categories.find((category) => category.slug === editingSlug) : undefined;
-    const productCount = previousCategory ? productCounts[previousCategory.name] ?? 0 : 0;
-    if (previousCategory && previousCategory.name !== normalizedName && productCount > 0) {
-      setError(`Kategori ini masih dipakai ${productCount} produk. Pindahkan produk ke kategori lain sebelum mengganti nama.`);
-      return;
-    }
-
     const imageOption = adminCategoryImageOptions.find((option) => option.slug === form.imageSlug);
     if (!imageOption) {
       throw new Error('Choose a valid category image before saving.');
@@ -183,7 +175,7 @@ function AdminCategory() {
       return;
     }
 
-    if (!window.confirm(`Hapus kategori “${category.name}” dari daftar pratinjau admin?`)) {
+    if (!window.confirm(`Hapus kategori “${category.name}” dari katalog?`)) {
       return;
     }
 
@@ -215,13 +207,13 @@ function AdminCategory() {
           <a href="/admin_order"><span>▤</span> Pesanan</a>
           <a href="/admin_product"><span>▣</span> Produk</a>
           <a className="is-active" href="/admin_category" aria-current="page"><span>▧</span> Kategori</a>
-          <button type="button"><span>♙</span> Pelanggan</button>
+          <a href="/admin_customers"><span>♙</span> Pelanggan</a>
           <a href="/admin_membership"><span>☆</span> Membership</a>
-          <button type="button"><span>☆</span> Ulasan</button>
+          <a href="/admin_reviews"><span>☆</span> Ulasan</a>
+          <a href="/admin_settings"><span>⚙</span> Pengaturan</a>
         </nav>
         <div className="admin-sidebar__bottom">
-          <div className="admin-sidebar__label">PREFERENSI</div>
-          <button type="button"><span>⚙</span> Pengaturan</button>
+          
           <button className="admin-logout" onClick={signOut} type="button"><span>↪</span> Keluar</button>
           <div className="admin-sidebar__profile">
             <img src={avatar} alt="" />

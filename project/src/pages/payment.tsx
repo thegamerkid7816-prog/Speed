@@ -1,3 +1,4 @@
+import SnapPayment from './SnapPayment';
 import { useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
@@ -13,12 +14,12 @@ const paymentMethods: Record<PaymentMethod, { title: string; icon: string; descr
   'bank-transfer': {
     title: 'Transfer Bank',
     icon: '🏦',
-    description: 'Instruksi transfer akan tampil setelah metode pembayaran terhubung.',
+    description: 'Pilih bank di halaman pembayaran.',
   },
   'e-wallet': {
     title: 'E-Wallet',
     icon: '▣',
-    description: 'QR pembayaran akan tersedia setelah integrasi payment gateway aktif.',
+    description: 'Pilih dompet digital di halaman pembayaran.',
   },
   'cash-on-delivery': {
     title: 'Bayar di Tempat',
@@ -62,7 +63,7 @@ function Payment() {
       </header>
 
       <section className="checkout-main">
-        <div className="checkout-breadcrumb"><a href="/orders">Status Pesanan</a><span>/</span><a href="/cart">Cart</a><span aria-hidden="true">/</span><a href="/checkout">Checkout</a><span aria-hidden="true">/</span><span>Payment</span></div>
+        <div className="checkout-breadcrumb"><a href="/cart">Cart</a><span aria-hidden="true">/</span><a href="/checkout">Checkout</a><span aria-hidden="true">/</span><span>Payment</span></div>
         <div className="checkout-heading">
           <span className="checkout-eyebrow">PEMBAYARAN PESANAN</span>
           <h1>Payment</h1>
@@ -81,17 +82,7 @@ function Payment() {
         ) : (
           <div className="payment-layout">
             <div className="payment-main-column">
-              <section className="payment-status">
-                <span className="payment-status__icon" aria-hidden="true">!</span>
-                <div>
-                  <strong>{checkoutDetails.payment === 'cash-on-delivery' ? 'Pesanan tercatat — pembayaran saat diterima' : 'Pesanan tercatat — pembayaran menunggu'}</strong>
-                  <p>
-                    {checkoutDetails.payment === 'cash-on-delivery'
-                    ? 'Pesanan sudah disimpan. Pembayaran dilakukan kepada kurir saat pesanan tiba.'
-                    : 'Pesanan sudah disimpan, tetapi instruksi transfer/QR belum tersedia karena payment gateway belum dikonfigurasi.'}
-                  </p>
-                </div>
-              </section>
+
 
               <section className="checkout-card payment-method-card">
                 <div className="checkout-section-heading">
@@ -104,10 +95,7 @@ function Payment() {
                   <span className="payment-method__selected">Dipilih</span>
                 </div>
                 {checkoutDetails.payment !== 'cash-on-delivery' && (
-                  <div className="payment-unavailable">
-                    <span aria-hidden="true">🔒</span>
-                    <p>Pesanan <strong>{order.id}</strong> tersimpan dengan status pembayaran Menunggu. Tambahkan kredensial payment gateway untuk mengaktifkan pembayaran online.</p>
-                  </div>
+                  <SnapPayment number={order.id} accessToken={order.accessToken} />
                 )}
               </section>
 
@@ -122,7 +110,6 @@ function Payment() {
                   <p>{checkoutDetails.address}, {checkoutDetails.district && checkoutDetails.district + ', '}{checkoutDetails.city}, {checkoutDetails.postalCode}</p>
                   {checkoutDetails.deliveryNote && <small>Catatan kurir: {checkoutDetails.deliveryNote}</small>}
                 </div>
-                <a className="payment-edit-link" href="/checkout">Ubah detail checkout</a>
               </section>
             </div>
 
@@ -142,7 +129,6 @@ function Payment() {
               <div className="checkout-summary__line"><span>Pengiriman</span><strong>{delivery === 0 ? 'Gratis' : formatPrice(delivery)}</strong></div>
               <div className="checkout-summary__total"><span>Total Pesanan</span><strong>{formatPrice(order.total)}</strong></div>
               <div className="payment-summary__method"><span>Metode</span><strong>{selectedPayment.title}</strong></div>
-              <p className="payment-demo-note">Status pesanan: {order.status} · Status pembayaran: {order.paymentStatus}</p>
               <a className="checkout-primary payment-back-button" href="/dashboard">Kembali ke beranda</a>
               <a className="checkout-back" href="/food-kits">Lanjut belanja</a>
             </aside>
