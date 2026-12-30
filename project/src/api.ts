@@ -16,6 +16,8 @@ export type ApiCategory = {
 };
 
 export type ApiProduct = {
+  rating: number | string | null;
+  reviewCount: number;
   id: number;
   slug: string;
   name: string;

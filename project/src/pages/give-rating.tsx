@@ -3,8 +3,7 @@ import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
 import avatar from '../assets/membership/avatar.png';
-import { readCart } from '../cart';
-import { foodKitProducts } from '../foodKitCatalog';
+import { getFoodKitImage } from '../foodKitCatalog';
 import { apiRequest, getApiErrorMessage } from '../api';
 import { useTrackedOrder } from '../useTrackedOrder';
 import './checkout.css';
@@ -13,11 +12,9 @@ import './give-rating.css';
 const ratingLabels = ['Pilih rating', 'Kurang memuaskan', 'Cukup memuaskan', 'Baik', 'Sangat baik', 'Luar biasa'];
 
 function GiveRating() {
-  const { order } = useTrackedOrder();
-  const orderedSlugs = new Set(order?.items.map((item) => item.slug) ?? readCart().map((item) => item.slug));
-  const availableProducts = foodKitProducts.filter((product) => orderedSlugs.has(product.slug));
-  const selectableProducts = availableProducts.length > 0 ? availableProducts : foodKitProducts;
-  const [productSlug, setProductSlug] = useState(selectableProducts[0].slug);
+  const { order, error: orderError } = useTrackedOrder();
+  const selectableProducts = order?.items.filter(item => item.slug && !item.reviewed) ?? [];
+  const [productSlug, setProductSlug] = useState(new URLSearchParams(window.location.search).get('product') ?? '');
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState('');
   const [error, setError] = useState('');
@@ -31,14 +28,14 @@ function GiveRating() {
       return;
     }
 
-    if (!order) {
+    if (!order || !product) {
       setError('Pesanan yang sudah selesai diperlukan untuk memberi ulasan.');
       return;
     }
     try {
       await apiRequest('reviews', {
         method: 'POST',
-        body: { orderNumber: order.id, product: productSlug, rating, comment: review.trim() },
+        body: { orderNumber: order.id, product: product.slug, rating, comment: review.trim() },
       });
       setError('');
       setSubmitted(true);
@@ -74,19 +71,19 @@ function GiveRating() {
       </header>
 
       <section className="checkout-main">
-        <div className="checkout-breadcrumb"><a href="/dashboard">Beranda</a><span aria-hidden="true">/</span><a href="/payment_successful">Pesanan</a><span aria-hidden="true">/</span><span>give_rating</span></div>
+        <div className="checkout-breadcrumb"><a href="/dashboard">Beranda</a><span aria-hidden="true">/</span><a href="/orders">Pesanan</a><span aria-hidden="true">/</span><span>Beri Ulasan</span></div>
         <div className="checkout-heading">
           <span className="checkout-eyebrow">GIVE_RATING</span>
           <h1>Beri Rating</h1>
           <p>Ceritakan pengalamanmu memasak menu DAPO.</p>
         </div>
 
-        {!order || order.status !== 'Selesai' ? (
+        {!order || !product || order.status !== 'Selesai' ? (
           <section className="checkout-empty">
             <div className="checkout-empty__icon" aria-hidden="true">★</div>
-            <h2>Ulasan tersedia setelah pesanan selesai</h2>
+            <h2>{orderError || (order?.status === 'Selesai' ? 'Semua produk sudah diulas' : 'Ulasan tersedia setelah pesanan selesai')}</h2>
             <p>Masuk sebagai pelanggan dan lacak pesanan yang telah ditandai selesai untuk memberi rating.</p>
-            <a className="checkout-primary" href={order ? '/track_order_process' : '/'}>{order ? 'Lihat status pesanan' : 'Masuk'}</a>
+            <a className="checkout-primary" href="/orders">{order ? 'Lihat status pesanan' : 'Masuk'}</a>
           </section>
         ) : submitted ? (
           <section className="rating-thanks" aria-live="polite">
@@ -97,18 +94,18 @@ function GiveRating() {
             <div className="rating-thanks__stars" aria-label={`${rating} dari 5 bintang`}>{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</div>
             <div className="rating-thanks__actions">
               <button className="checkout-primary" onClick={() => { setSubmitted(false); setRating(0); setReview(''); }} type="button">Beri Rating Lagi</button>
-              <a className="rating-secondary" href="/food-kits">Kembali ke Food Kits</a>
+              <a className="rating-secondary" href="/orders">Kembali ke Pesanan</a>
             </div>
           </section>
         ) : (
           <div className="rating-layout">
             <form className="rating-form" onSubmit={handleSubmit}>
               <section className="rating-product">
-                <img src={product.image} alt={product.name} />
+                <img src={getFoodKitImage(product.image, product.slug)} alt={product.name} />
                 <div>
                   <span className="rating-product__eyebrow">MENU YANG DINILAI</span>
                   <label htmlFor="rating-product">Pilih food kit</label>
-                  <select id="rating-product" value={productSlug} onChange={(event) => setProductSlug(event.target.value)}>
+                  <select id="rating-product" value={product.slug} onChange={(event) => { setProductSlug(event.target.value); setRating(0); setReview(''); setError(''); }}>
                     {selectableProducts.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
                   </select>
                 </div>
@@ -148,7 +145,7 @@ function GiveRating() {
                 />
               </label>
               <div className="rating-form__footer">
-                <span>{review.length}/500 karakter</span>
+                <span>{review.length}/1000 karakter</span>
                 <button className="checkout-primary" type="submit">Kirim Rating <span aria-hidden="true">→</span></button>
               </div>
               {error && <p className="rating-form__error" role="alert">{error}</p>}
@@ -160,7 +157,7 @@ function GiveRating() {
               <h2>Setiap ulasan berarti</h2>
               <p>Masukanmu membantu kami menyajikan pengalaman memasak rumahan yang makin menyenangkan.</p>
               <div className="rating-aside__quote">“Kami senang bisa menjadi bagian dari momen makan enakmu.”</div>
-              <a href="/payment_successful">← Kembali ke pesanan</a>
+              <a href="/orders">← Kembali ke pesanan</a>
             </aside>
           </div>
         )}

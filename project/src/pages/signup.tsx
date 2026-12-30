@@ -23,7 +23,7 @@ function Signup() {
     try {
       await apiRequest('auth/register', {
         method: 'POST',
-        body: { name: fullName, phone, email, password },
+        body: { name: fullName, phone, email: email.trim(), password },
       });
       localStorage.setItem('isLoggedIn', 'true');
       window.location.href = '/dashboard';
@@ -75,14 +75,14 @@ function Signup() {
           </div>
 
           <div className="signup-field signup-field--email">
-            <label htmlFor="signup-email">Gmail</label>
+            <label htmlFor="signup-email">Email</label>
             <div className="signup-input-wrap">
               <img alt="" className="signup-input-icon" src={emailIcon} />
               <input
                 autoComplete="email"
                 id="signup-email"
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nama@gmail.com"
+                placeholder="nama@contoh.id"
                 required
                 type="email"
                 value={email}

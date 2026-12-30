@@ -80,7 +80,7 @@ function Dashboard({ isLoggedIn = false }: DashboardProps) {
           </h1>
           <p>50+ resep khas Indonesia -</p>
           <p>siap dalam 30 menit!</p>
-          <a href="#food-kits">Lihat Paket &amp; Harga</a>
+          <a href="/food-kits">Lihat Paket &amp; Harga</a>
         </div>
       </section>
 
@@ -110,14 +110,14 @@ function Dashboard({ isLoggedIn = false }: DashboardProps) {
         <p>Pilih dari 50+ resep baru setiap minggu. Ganti protein, atur porsi, atau tambahkan menu siap saji—semuanya sesuai kebutuhanmu.</p>
         <div className="dashboard-menu__grid">
           {menuCards.map((card) => (
-            <article className={`dashboard-menu-card ${card.className}`} key={card.title}>
+            <a href={['/practical-menu','/healthy-menu','/family-menu','/student-menu'][menuCards.indexOf(card)]} className={`dashboard-menu-card ${card.className}`} key={card.title}>
               <img src={card.image} alt="" />
               <div className="dashboard-menu-card__overlay">
                 {card.description && <span>Popular</span>}
                 <h3>{card.title}</h3>
                 {card.description && <p>{card.description}</p>}
               </div>
-            </article>
+            </a>
           ))}
         </div>
         <a className="dashboard-menu__button" href="#food-kits">Lihat Paket &amp; Harga</a>

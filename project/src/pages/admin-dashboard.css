@@ -768,3 +768,15 @@
     gap: 5px;
   }
 }
+
+.admin-sales-panel { min-width:0 }
+.admin-sales-panel select { padding:6px 8px; color:#174b35; background:#f8faf6; border:1px solid #dce5df; border-radius:7px; font-size:12px }
+.admin-sales-panel .admin-panel__heading,.admin-sales-panel .admin-sales-total { flex-wrap:wrap; gap:8px }
+.admin-sales-panel .admin-chart__column { min-width:0; cursor:default }
+.admin-sales-panel .admin-chart__column small { min-height:14px; font-size:10px; color:#505e54; white-space:nowrap }
+.admin-chart__column:is(:hover,:focus) > span { background:#0f5238 }
+.admin-chart__column:is(:hover,:focus)::before { content:attr(data-label); position:absolute; right:0; top:-20px; padding:4px 9px; border-radius:5px; background:#0f5238; color:white; font-size:12px; z-index:3 }
+.admin-order-badge--sampai { color:#155b45; background:#d1e8dd }
+
+.admin-sales-panel .admin-chart,.admin-sales-panel .admin-chart__bars { grid-template-rows:minmax(0,1fr) }
+.admin-sales-panel .admin-chart__column { height:100%; min-height:0 }

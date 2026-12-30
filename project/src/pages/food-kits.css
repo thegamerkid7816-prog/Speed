@@ -303,3 +303,25 @@
   .foodkits-footer__bottom { flex-direction: column; align-items: flex-start; gap: 20px; margin-top: 40px; padding-top: 30px; }
   .foodkits-footer__bottom div { flex-wrap: wrap; gap: 20px; }
 }
+
+.foodkit-card, .practical-card { position:relative }
+.kit-link::after { content:""; position:absolute; inset:0; z-index:1; border-radius:16px }
+.kit-link:focus-visible::after { outline:3px solid #0f5238; outline-offset:-4px }
+.foodkit-card__image button,.practical-card button { z-index:2 }
+.foodkit-card__image button:disabled,.practical-card button:disabled,.detail-purchase button:disabled { opacity:.55; cursor:not-allowed }
+.foodkit-card__description { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.admin-product-modal:has(input[type=file]) { max-height:90vh; overflow-y:auto }
+
+.foodkits-grid .foodkit-card { height:auto; min-height:502px }
+.foodkits-grid .foodkit-card__body { min-height:278px; height:auto }
+.foodkits-grid .foodkit-card__description { min-height:48px }
+.foodkit-card h2,.practical-card h2,.detail-info h1,.detail-info .detail-description { overflow-wrap:anywhere }
+.detail-main.detail-main--catalog,.detail-main--catalog .detail-purchase { min-height:0 }
+.practical-card .practical-card__title h2 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.category-card { position:relative }
+.category-card a::after { content:""; position:absolute; inset:0 }
+.dashboard-menu-card { text-decoration:none }
+
+.foodkits-pagination { flex-wrap:wrap }
+.foodkits-pagination button:disabled { opacity:.4 }
+.category-card a:focus-visible::after { outline:3px solid #0f5238; outline-offset:-4px }

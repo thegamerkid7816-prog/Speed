@@ -28,10 +28,10 @@ function respond(int $status, array $data): never
     exit;
 }
 
-function requestBody(): array
+function requestBody(int $limit = 1_000_000): array
 {
     $raw = file_get_contents('php://input');
-    if ($raw === false || strlen($raw) > 1_000_000) {
+    if ($raw === false || strlen($raw) > $limit) {
         respond(413, ['error' => 'Request body is too large.']);
     }
     $decoded = json_decode($raw, true);
@@ -131,7 +131,9 @@ function productRows(PDO $pdo, bool $includeInactive, ?string $categorySlug = nu
     $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
     $statement = $pdo->prepare(
         'SELECT p.id, p.slug, p.name, p.description, p.price, p.stock, p.image_key AS image, p.active,
-                c.slug AS category_slug, c.name AS category
+                c.slug AS category_slug, c.name AS category,
+                (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.product_id=p.id) AS rating,
+                (SELECT COUNT(*) FROM reviews r WHERE r.product_id=p.id) AS reviewCount
          FROM products p JOIN categories c ON c.id = p.category_id ' . $where . '
          ORDER BY p.created_at DESC, p.id DESC',
     );
@@ -145,9 +147,10 @@ function productRows(PDO $pdo, bool $includeInactive, ?string $categorySlug = nu
     }, $statement->fetchAll());
 }
 
-function orderRows(PDO $pdo, ?int $userId): array
+function orderRows(PDO $pdo, ?int $userId, ?int $orderId = null): array
 {
-    $sql = 'SELECT o.*, oi.product_name, oi.image_key, oi.quantity, oi.unit_price, kit.slug AS item_slug
+    $sql = 'SELECT o.*, oi.product_name, oi.image_key, oi.quantity, oi.unit_price, kit.slug AS item_slug,
+                  EXISTS(SELECT 1 FROM reviews r WHERE r.order_id=o.id AND r.product_id=oi.product_id AND r.user_id=o.user_id) AS reviewed
             FROM orders o
             LEFT JOIN order_items oi ON oi.order_id = o.id LEFT JOIN products kit ON kit.id = oi.product_id';
     $parameters = [];
@@ -155,7 +158,12 @@ function orderRows(PDO $pdo, ?int $userId): array
         $sql .= ' WHERE o.user_id = :user_id';
         $parameters['user_id'] = $userId;
     }
-    $sql .= ' ORDER BY o.created_at DESC, o.id DESC';
+    if ($orderId !== null) {
+        $sql .= ($userId === null ? ' WHERE' : ' AND') . ' o.id = :order_id';
+        $parameters['order_id'] = $orderId;
+    }
+    $sql .= ' ORDER BY o.created_at DESC, o.id DESC, oi.id';
+
     $statement = $pdo->prepare($sql);
     $statement->execute($parameters);
     $orders = [];
@@ -175,6 +183,8 @@ function orderRows(PDO $pdo, ?int $userId): array
                 'product' => '',
                 'image' => '',
                 'items' => [],
+                'saleDay' => substr($row['paid_at'] ?? $row['created_at'], 0, 10),
+                'orderDay' => substr($row['created_at'], 0, 10),
                 'orderedAt' => date('d M Y, H:i', strtotime($row['created_at'])),
                 'total' => (float) $row['total'],
                 'subtotal' => (float) $row['subtotal'],
@@ -190,6 +200,7 @@ function orderRows(PDO $pdo, ?int $userId): array
             $orders[$id]['items'][] = [
                 'name' => $row['product_name'],
                 'slug' => $row['item_slug'],
+                'reviewed' => (bool)$row['reviewed'],
                 'price' => (float)$row['unit_price'],
                 'image' => $row['image_key'],
                 'quantity' => (int) $row['quantity'],
@@ -228,6 +239,7 @@ try {
     $route = trim((string) ($_GET['route'] ?? ''), '/');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $pdo = database();
+    $pdo->exec("SET time_zone = '+07:00'");
     if ($route === 'commerce') {
         requireMethod('GET');
         $user = currentUser();
@@ -418,9 +430,10 @@ try {
                 } else {
                     $oldSlug = slugValue($_GET, 'slug');
                     $statement = $pdo->prepare('UPDATE categories SET slug = :slug, name = :name, description = :description, image_key = :image, active = :active WHERE slug = :old_slug');
-                    $statement->bindValue(':old_slug', $oldSlug);
+
                 }
-                $statement->execute(['slug' => $slug, 'name' => $name, 'description' => $description, 'image' => $image, 'active' => $active]);
+                $statement->execute(['slug' => $slug, 'name' => $name, 'description' => $description, 'image' => $image, 'active' => $active,
+                    ...($method === 'PUT' ? ['old_slug' => $oldSlug] : [])]);
             } catch (PDOException $error) {
                 if ($error->getCode() === '23000') {
                     respond(409, ['error' => 'Slug atau nama kategori sudah digunakan.']);
@@ -446,6 +459,20 @@ try {
         respond(405, ['error' => 'Method not allowed.']);
     }
 
+    if ($route === 'product-image') {
+        requireMethod('GET');
+        $key = slugValue($_GET, 'image');
+        $statement = $pdo->prepare('SELECT mime, content FROM product_images WHERE image_key=?');
+        $statement->execute([$key]);
+        $photo = $statement->fetch();
+        if (!$photo) respond(404, ['error' => 'Gambar tidak ditemukan.']);
+        header('Content-Type: ' . $photo['mime']);
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        echo $photo['content'];
+        exit;
+    }
+
     if ($route === 'products') {
         if ($method === 'GET') {
             $admin = currentUser() !== null && currentUser()['role'] === 'admin';
@@ -454,7 +481,7 @@ try {
         }
         requireAdmin();
         if ($method === 'POST' || $method === 'PUT') {
-            $input = requestBody();
+            $input = requestBody(3_000_000);
             $slug = slugValue($input);
             $name = textValue($input, 'name', 100);
             $description = textValue($input, 'description', 500, false);
@@ -462,7 +489,21 @@ try {
             $image = slugValue($input, 'image');
             $price = filter_var($input['price'] ?? null, FILTER_VALIDATE_FLOAT);
             $stock = filter_var($input['stock'] ?? null, FILTER_VALIDATE_INT);
-            if ($price === false || $price < 0 || $stock === false || $stock < 0) {
+            $photo = null;
+            if (isset($input['photo'])) {
+                $photo = is_string($input['photo']) ? base64_decode($input['photo'], true) : false;
+                $info = $photo ? @getimagesizefromstring($photo) : false;
+                if (!$info || strlen($photo) > 2097152 || $info[0] * $info[1] > 24000000
+                    || !in_array($info['mime'], ['image/jpeg','image/png','image/webp'], true)) {
+                    respond(422, ['error' => 'Gunakan JPG, PNG, atau WebP maksimal 2 MB dan 24 MP.']);
+                }
+                $image = 'photo-' . hash('sha256', $photo);
+            } elseif (str_starts_with($image, 'photo-')) {
+                $check = $pdo->prepare('SELECT 1 FROM product_images WHERE image_key=?');
+                $check->execute([$image]);
+                if (!$check->fetchColumn()) respond(422, ['error' => 'Gambar tidak ditemukan.']);
+            }
+            if ($price === false || $price < 0 || $price > 9999999999 || $stock === false || $stock < 0 || $stock > 2147483647) {
                 respond(422, ['error' => 'Harga atau stok tidak valid.']);
             }
             $active = !empty($input['active']) ? 1 : 0;
@@ -472,13 +513,28 @@ try {
             if (!$categoryId) {
                 respond(422, ['error' => 'Kategori produk tidak ditemukan.']);
             }
+            $pdo->beginTransaction();
             try {
+                if ($method === 'PUT') {
+                    $oldSlug = slugValue($_GET);
+                    $existing = $pdo->prepare('SELECT stock FROM products WHERE slug=? FOR UPDATE');
+                    $existing->execute([$oldSlug]);
+                    $currentStock = $existing->fetchColumn();
+                    if ($currentStock === false || (int)$currentStock !== ($input['previousStock'] ?? null)) {
+                        $pdo->rollBack();
+                        respond(409, ['error' => 'Stok berubah. Muat ulang sebelum menyimpan.']);
+                    }
+                }
+                if ($photo !== null) {
+                    $pdo->prepare('INSERT IGNORE INTO product_images (image_key,mime,content) VALUES (?,?,?)')
+                        ->execute([$image, $info['mime'], $photo]);
+                }
                 if ($method === 'POST') {
                     $statement = $pdo->prepare('INSERT INTO products (category_id, slug, name, description, price, stock, image_key, active) VALUES (:category, :slug, :name, :description, :price, :stock, :image, :active)');
                 } else {
                     $oldSlug = slugValue($_GET, 'slug');
                     $statement = $pdo->prepare('UPDATE products SET category_id = :category, slug = :slug, name = :name, description = :description, price = :price, stock = :stock, image_key = :image, active = :active WHERE slug = :old_slug');
-                    $statement->bindValue(':old_slug', $oldSlug);
+
                 }
                 $statement->execute([
                     'category' => $categoryId,
@@ -487,10 +543,13 @@ try {
                     'description' => $description,
                     'price' => $price,
                     'stock' => $stock,
+                    ...($method === 'PUT' ? ['old_slug' => $oldSlug] : []),
                     'image' => $image,
                     'active' => $active,
                 ]);
+                $pdo->commit();
             } catch (PDOException $error) {
+                $pdo->rollBack();
                 if ($error->getCode() === '23000') {
                     respond(409, ['error' => 'Slug produk sudah digunakan.']);
                 }
@@ -524,21 +583,9 @@ try {
                 if (!$order) {
                     respond(404, ['error' => 'Pesanan tidak ditemukan.']);
                 }
-                $orders = orderRows($pdo, $user && $user['role'] !== 'admin' ? (int) $user['id'] : null);
-                foreach ($orders as $item) {
-                    if ($item['id'] === $order['order_number']) {
-                        respond(200, ['order' => $item]);
-                    }
-                }
-                if ($token !== null) {
-                    $orders = orderRows($pdo, null);
-                    foreach ($orders as $item) {
-                        if ($item['id'] === $order['order_number']) {
-                            respond(200, ['order' => $item]);
-                        }
-                    }
-                }
-                respond(404, ['error' => 'Pesanan tidak ditemukan.']);
+                // findOrder has verified ownership, admin access or the guest token.
+                $orders = orderRows($pdo, null, (int)$order['id']);
+                respond(200, ['order' => $orders[0]]);
             }
             $user = requireUser();
             respond(200, ['orders' => orderRows($pdo, $user['role'] === 'admin' ? null : (int) $user['id'])]);
@@ -674,17 +721,28 @@ try {
             $number = textValue($_GET, 'number', 30);
             $input = requestBody();
             $status = (string) ($input['status'] ?? '');
-            $validStatuses = ['Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+            $validStatuses = ['Menunggu', 'Diproses', 'Dikirim', 'Sampai', 'Selesai', 'Dibatalkan'];
             if (!in_array($status, $validStatuses, true)) {
                 respond(422, ['error' => 'Status pesanan tidak valid.']);
             }
             $pdo->beginTransaction();
-            $statement = $pdo->prepare('SELECT id, status FROM orders WHERE order_number = :number FOR UPDATE');
+            $statement = $pdo->prepare('SELECT id, status, payment_status FROM orders WHERE order_number = :number FOR UPDATE');
             $statement->execute(['number' => $number]);
             $order = $statement->fetch();
             if (!$order) {
                 $pdo->rollBack();
                 respond(404, ['error' => 'Pesanan tidak ditemukan.']);
+            }
+            $paymentStatus = $input['paymentStatus'] ?? $order['payment_status'];
+            if (!in_array($paymentStatus, ['Menunggu','Dibayar','Gagal'], true)
+                || ($order['payment_status'] === 'Dibayar' && $paymentStatus !== 'Dibayar')
+                || ($status === 'Dibatalkan' && $paymentStatus !== $order['payment_status'])) {
+                $pdo->rollBack();
+                respond(422, ['error' => 'Perubahan pembayaran tidak valid.']);
+            }
+            if (($input['previousStatus'] ?? $order['status']) !== $order['status']) {
+                $pdo->rollBack();
+                respond(409, ['error' => 'Status sudah berubah. Muat ulang pesanan.']);
             }
             if (in_array($order['status'], ['Dibatalkan','Selesai'], true) && $status !== $order['status']) {
                 $pdo->rollBack();
@@ -694,8 +752,8 @@ try {
                 $restoreStock = $pdo->prepare('UPDATE products p JOIN order_items oi ON oi.product_id = p.id SET p.stock = p.stock + oi.quantity WHERE oi.order_id = :order_id');
                 $restoreStock->execute(['order_id' => $order['id']]);
             }
-            $statement = $pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
-            $statement->execute(['status' => $status, 'id' => $order['id']]);
+            $statement = $pdo->prepare("UPDATE orders SET status=?, paid_at=IF(?='Dibayar' AND payment_status<>'Dibayar',NOW(),paid_at), payment_status=? WHERE id=?");
+            $statement->execute([$status, $paymentStatus, $paymentStatus, $order['id']]);
             $pdo->commit();
             respond(200, ['orders' => orderRows($pdo, null)]);
         }

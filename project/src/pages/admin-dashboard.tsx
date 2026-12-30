@@ -1,3 +1,4 @@
+import { getSeries } from '../sales';
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest, getApiErrorMessage } from '../api';
 import avatar from '../assets/dashboard/avatar.png';
@@ -10,6 +11,8 @@ type DashboardOrder = {
   customer: string;
   product: string;
   orderedAt: string;
+  saleDay: string;
+  orderDay: string;
   total: number;
   status: string;
   paymentStatus: string;
@@ -18,33 +21,55 @@ type DashboardOrder = {
 
 const formatPrice = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
+
+
 function AdminDashboard() {
   const [activeNav, setActiveNav] = useState('Dashboard');
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const [error, setError] = useState('');
 
+  const [days, setDays] = useState(7);
+  const [metric, setMetric] = useState('sales');
   useEffect(() => {
-    apiRequest<{ orders: DashboardOrder[] }>('orders').then((orderResponse) => {
-      setOrders(orderResponse.orders);
-    }).catch((reason: unknown) => setError(getApiErrorMessage(reason)));
+    let active = true;
+    let pending = false;
+    async function refresh() {
+      if (pending) return;
+      pending = true;
+      try {
+        const result = await apiRequest<{orders: DashboardOrder[]}>('orders');
+        if (active) { setOrders(result.orders); setError(''); }
+      } catch (reason) {
+        if (active) setError(getApiErrorMessage(reason));
+      } finally { pending = false; }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 20000);
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
 
   const popularProducts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const order of orders) {
+      if (order.status === 'Dibatalkan') continue;
       for (const item of order.items) {
         counts.set(item.name, (counts.get(item.name) ?? 0) + item.quantity);
       }
     }
     return [...counts.entries()].sort((first, second) => second[1] - first[1]).slice(0, 3);
   }, [orders]);
-  const unpaidRevenue = orders
-    .filter((order) => order.paymentStatus === 'Dibayar')
+  const paidRevenue = orders
+    .filter((order) => order.paymentStatus === 'Dibayar' && order.status !== 'Dibatalkan')
     .reduce((total, order) => total + order.total, 0);
+  const series = getSeries(orders, days, metric);
+  const peak = Math.max(1, ...series.map(point => point.value));
+  const total = series.reduce((sum, point) => sum + point.value, 0);
+  const display = (amount: number) => metric === 'sales' ? formatPrice(amount) : amount + ' pesanan';
   const customers = new Set(orders.map((order) => order.customer)).size;
   const pendingOrders = orders.filter((order) => order.status === 'Menunggu' || order.status === 'Diproses').length;
   const summaryCards = [
-    { label: 'Total Penjualan Dibayar', value: formatPrice(unpaidRevenue), change: 'Pembayaran terkonfirmasi', icon: '↗', tone: 'green' },
+    { label: 'Total Penjualan Dibayar', value: formatPrice(paidRevenue), change: 'Pembayaran terkonfirmasi', icon: '↗', tone: 'green' },
     { label: 'Total Pesanan', value: String(orders.length), change: 'Semua status', icon: '▤', tone: 'orange' },
     { label: 'Pelanggan', value: String(customers), change: 'Dengan pesanan', icon: '♙', tone: 'blue' },
     { label: 'Perlu Diproses', value: String(pendingOrders), change: 'Menunggu / diproses', icon: '◷', tone: 'purple' },
@@ -125,13 +150,27 @@ function AdminDashboard() {
           <section className="admin-dashboard-panels">
             <article className="admin-panel admin-sales-panel">
               <div className="admin-panel__heading">
-                <div><h2>Ringkasan Penjualan</h2><p>Performa penjualan toko</p></div>
-                <button type="button">Minggu ini <span aria-hidden="true">⌄</span></button>
+                <div><h2>Ringkasan Penjualan</h2><p>{metric === 'sales' ? 'Pembayaran diterima, termasuk ongkir' : 'Pesanan masuk, tanpa pembatalan'}</p></div>
+                <select aria-label="Periode grafik" value={days} onChange={e => setDays(Number(e.target.value))}>
+                  {[7,14,30].map(n => <option key={n} value={n}>{n} hari terakhir</option>)}
+                </select>
               </div>
-              <div className="admin-sales-total"><strong>{formatPrice(unpaidRevenue)}</strong><span>Total pembayaran terkonfirmasi</span></div>
-              <div className="admin-chart" role="note">
-                Data grafik akan tersedia setelah backend menerima data pembayaran terkonfirmasi.
+              <div className="admin-sales-total"><strong>{display(total)}</strong>
+                <select aria-label="Data grafik" value={metric} onChange={e => setMetric(e.target.value)}>
+                  <option value="sales">Penjualan</option><option value="orders">Pesanan</option>
+                </select>
               </div>
+              <div className="admin-chart">
+                <div className="admin-chart__grid">{[1,2/3,1/3,0].map(f => <span key={f}>{new Intl.NumberFormat('id-ID',{notation:'compact'}).format(Math.round(peak*f))}</span>)}</div>
+                <div className="admin-chart__bars" style={{gridTemplateColumns:'repeat('+days+',minmax(0,1fr))',gap:days > 7 ? 3 : 10}}>
+                  {series.map(({day,value},i) => <div className="admin-chart__column" key={day} tabIndex={0}
+                    aria-label={day + ' ' + display(value)} data-label={day + ' · ' + display(value)}>
+                    <span style={{height:(value / peak * 83)+'%',minHeight:value ? 3 : 0}} />
+                    <small>{i % Math.ceil(days / 7) === 0 ? day.slice(8)+'/'+day.slice(5,7) : ' '}</small>
+                  </div>)}
+                </div>
+              </div>
+              {!total && <small>Belum ada {metric === 'sales' ? 'pembayaran terkonfirmasi' : 'pesanan'} pada periode ini.</small>}
             </article>
 
             <article className="admin-panel admin-popular-panel">

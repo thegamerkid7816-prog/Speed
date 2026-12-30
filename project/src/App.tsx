@@ -22,10 +22,6 @@ import Checkout from './pages/checkout';
 import Payment from './pages/payment';
 import PaymentSuccessful from './pages/payment-successful';
 import GiveRating from './pages/give-rating';
-import TrackOrderProcess from './pages/track-order-process';
-import TrackOrderSend from './pages/track-order-send';
-import TrackOrderArrived from './pages/track-order-arrived';
-import TrackOrderFinished from './pages/track-order-finished';
 import AdminLogin from './pages/admin-login';
 import AdminDashboard from './pages/admin-dashboard';
 import AdminProduct from './pages/admin-product';
@@ -167,20 +163,8 @@ function App() {
     return <GiveRating />;
   }
 
-  if (route === '/track_order_process' || route === '/track-order-process') {
-    return <TrackOrderProcess />;
-  }
-
-  if (route === '/track_order_send' || route === '/track-order-send') {
-    return <TrackOrderSend />;
-  }
-
-  if (route === '/track_order_arrived' || route === '/track-order-arrived') {
-    return <TrackOrderArrived />;
-  }
-
-  if (route === '/track_order_finished' || route === '/track-order-finished') {
-    return <TrackOrderFinished />;
+  if (/^\/track[-_]order(?:[-_](process|send|arrived|finished))?$/.test(route)) {
+    return <Orders tracking />;
   }
 
   if (route.startsWith('/food-kit-detail')) {

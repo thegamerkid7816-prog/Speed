@@ -23,10 +23,13 @@ export type StoreProduct = (typeof foodKitProducts)[number] & {
   category?: string;
   categorySlug?: string;
   stock?: number;
+  rating: string;
+  reviewCount: number;
   active?: boolean;
 };
 
 export function getFoodKitImage(imageKey: string, slug?: string): string {
+  if (/^photo-[a-f0-9]{64}$/.test(imageKey)) return '/api/index.php?route=product-image&image=' + imageKey;
   return foodKitProducts.find((product) => product.slug === imageKey)?.image
     ?? foodKitProducts.find((product) => product.slug === slug)?.image
     ?? foodKitProducts[0].image;
@@ -46,6 +49,8 @@ export async function fetchFoodKitProducts(category?: string): Promise<StoreProd
     category: product.category,
     categorySlug: product.category_slug,
     stock: product.stock,
+    rating: product.rating === null ? '—' : Number(product.rating).toFixed(1),
+    reviewCount: Number(product.reviewCount),
     active: product.active,
   }));
 }

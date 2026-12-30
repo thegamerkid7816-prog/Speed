@@ -2,11 +2,25 @@
 
 The frontend is React + TypeScript, and the backend is a PHP JSON API backed by MySQL/MariaDB. The API uses PHP sessions, password hashing, prepared SQL statements, server-side checkout pricing, and stock checks.
 
-## Commerce upgrade for an existing XAMPP installation
+## Updating the local store
 
-1. Back up the existing database. In phpMyAdmin select the DAPO database and import `backend/migrate-commerce.sql` once. New databases only need `backend/schema.sql`.
-2. Copy both `public/api/index.php` and `public/api/commerce.php` to the existing DAPO API directory. Keep the local database credentials unchanged. Deploy the matching frontend at the same time.
-3. Test `/cart`, `/checkout`, `/orders`, `/membership`, `/admin_order`, and `/admin_membership`. Admin screens require the admin sign-in.
+A GitHub merge changes repository files. XAMPP serves its own PHP copies, while MariaDB stores data separately. Pull the merged code or check out the feature branch, then back up the local database and select `dapo_db` in phpMyAdmin.
+
+| Existing database | Import in order |
+| --- | --- |
+| No tables yet | `backend/schema.sql` only |
+| Before membership requests (no memberships.payment_reference) | `backend/migrate-commerce.sql`, then `backend/migrate-store.sql` |
+| Membership requests installed, no orders.paid_at | `backend/migrate-store.sql` only |
+| product_images and orders.paid_at present, status supports Sampai | No migration needed |
+
+Run each migration once. The store migration adds a product image table, a payment timestamp, and the Sampai fulfillment stage. It keeps existing orders and products. Copy the updated files from `public/api` to `C:\xampp\htdocs\dapo\api`, preserve your local database configuration, and restart the frontend from this project folder.
+
+### Store workflow
+
+- In `/admin_product` choose Tambah Produk or edit an existing row. Use a catalog image or upload JPG, PNG or WebP up to 2 MB and 24 megapixels. The API stores uploaded image bytes in MariaDB. Keep the image table in backups. An old image remains available to historical orders.
+- In `/admin_order` use Edit to change fulfillment and payment independently. Set Dibayar only after checking payment. Confirmation records the payment date and cannot be undone in this interface. Delivery progress does not imply payment.
+- In `/admin_dashboard` the chart shows confirmed receipts including shipping, or counts orders by creation day. Cancelled orders are excluded. Previously paid orders missing a receipt date use their original order date. The chart refreshes every 20 seconds and on focus, using Bandung time. Run `node --test tests/sales.test.mjs` with Node 24 to test aggregation.
+- In `/orders` choose Lacak Pesanan for the selected order. Updates refresh every 15 seconds and on focus. Guests can track the order held in their browser. Only signed-in customers can review their own completed purchases, once per product per order.
 
 Delivery is limited to Kota Bandung. The 30 district assignments in `public/api/commerce.php` are sample rates of Rp10,000, Rp15,000 and Rp20,000. The server applies free shipping from Rp150,000 after discounts. The district is customer-selected. The postal check only validates a city-range format. Confirm the actual address before dispatch.
 
