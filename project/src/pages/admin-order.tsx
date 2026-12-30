@@ -19,69 +19,21 @@ type AdminOrderEntry = {
   total: number;
   status: OrderStatus;
   paymentMethod: string;
+  delivery: number;
+  deliveryNote: string;
+  phone: string;
+  items: {name:string; image:string; quantity:number; price:number}[];
   address: string;
 };
 type StatusFilter = 'Semua' | OrderStatus;
 
 const statuses: OrderStatus[] = ['Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
-const STORAGE_KEY = 'dapo-admin-orders';
-
-const sampleOrders: AdminOrderEntry[] = [
-  { id: 'DP-24001', customer: 'Nadia Putri', email: 'nadia.putri@email.com', product: foodKitProducts[0].name, image: foodKitProducts[0].image, orderedAt: '02 Des 2026, 10:24', total: 135000, status: 'Menunggu', paymentMethod: 'Transfer bank', address: 'Jl. Melati No. 12, Bandung' },
-  { id: 'DP-24002', customer: 'Rizky Pratama', email: 'rizky.pratama@email.com', product: foodKitProducts[1].name, image: foodKitProducts[1].image, orderedAt: '02 Des 2026, 09:51', total: 60000, status: 'Diproses', paymentMethod: 'QRIS', address: 'Jl. Cempaka No. 8, Jakarta Selatan' },
-  { id: 'DP-24003', customer: 'Siti Rahma', email: 'siti.rahma@email.com', product: foodKitProducts[2].name, image: foodKitProducts[2].image, orderedAt: '01 Des 2026, 16:42', total: 45000, status: 'Dikirim', paymentMethod: 'E-wallet', address: 'Jl. Kenanga No. 20, Depok' },
-  { id: 'DP-24004', customer: 'Dimas Saputra', email: 'dimas.saputra@email.com', product: foodKitProducts[4].name, image: foodKitProducts[4].image, orderedAt: '01 Des 2026, 14:17', total: 90000, status: 'Selesai', paymentMethod: 'Transfer bank', address: 'Jl. Anggrek No. 3, Tangerang' },
-  { id: 'DP-24005', customer: 'Alya Maharani', email: 'alya.maharani@email.com', product: foodKitProducts[3].name, image: foodKitProducts[3].image, orderedAt: '30 Nov 2026, 11:08', total: 40000, status: 'Dibatalkan', paymentMethod: 'Kartu debit', address: 'Jl. Mawar No. 6, Bekasi' },
-  { id: 'DP-24006', customer: 'Fajar Ramadhan', email: 'fajar.ramadhan@email.com', product: foodKitProducts[5].name, image: foodKitProducts[5].image, orderedAt: '30 Nov 2026, 09:33', total: 50000, status: 'Menunggu', paymentMethod: 'QRIS', address: 'Jl. Pahlawan No. 41, Bogor' },
-  { id: 'DP-24007', customer: 'Maya Lestari', email: 'maya.lestari@email.com', product: foodKitProducts[6].name, image: foodKitProducts[6].image, orderedAt: '29 Nov 2026, 18:20', total: 45000, status: 'Diproses', paymentMethod: 'E-wallet', address: 'Jl. Flamboyan No. 15, Jakarta Barat' },
-  { id: 'DP-24008', customer: 'Bima Aditya', email: 'bima.aditya@email.com', product: foodKitProducts[7].name, image: foodKitProducts[7].image, orderedAt: '29 Nov 2026, 12:06', total: 42000, status: 'Selesai', paymentMethod: 'Transfer bank', address: 'Jl. Rajawali No. 9, Bandung' },
-];
-
-function isOrderStatus(value: unknown): value is OrderStatus {
-  return typeof value === 'string' && statuses.includes(value as OrderStatus);
-}
-
-function isAdminOrder(value: unknown): value is AdminOrderEntry {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  return 'id' in value && typeof value.id === 'string'
-    && 'customer' in value && typeof value.customer === 'string'
-    && 'email' in value && typeof value.email === 'string'
-    && 'product' in value && typeof value.product === 'string'
-    && 'image' in value && typeof value.image === 'string'
-    && 'orderedAt' in value && typeof value.orderedAt === 'string'
-    && 'total' in value && typeof value.total === 'number' && Number.isFinite(value.total)
-    && 'status' in value && isOrderStatus(value.status)
-    && 'paymentMethod' in value && typeof value.paymentMethod === 'string'
-    && 'address' in value && typeof value.address === 'string';
-}
-
-function readOrders(): AdminOrderEntry[] {
-  const savedOrders = window.localStorage.getItem(STORAGE_KEY);
-  if (!savedOrders) {
-    return sampleOrders;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(savedOrders);
-    if (!Array.isArray(parsed) || !parsed.every(isAdminOrder)) {
-      throw new TypeError('Saved admin orders have an invalid shape.');
-    }
-    return parsed;
-  } catch (error) {
-    console.error('Unable to read saved admin orders.', error);
-    return sampleOrders;
-  }
-}
-
 function formatPrice(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`;
 }
 
 function AdminOrder() {
-  const [orders, setOrders] = useState(readOrders);
+  const [orders, setOrders] = useState<AdminOrderEntry[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Semua');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -241,7 +193,7 @@ function AdminOrder() {
                         <td>{order.orderedAt}</td>
                         <td><strong className="admin-order-total">{formatPrice(order.total)}</strong></td>
                         <td><span className={`admin-order-badge admin-order-badge--${order.status.toLocaleLowerCase()}`}>{order.status}</span></td>
-                        <td><div className="admin-product-row-actions"><button aria-label={`Lihat pesanan ${order.id}`} onClick={() => openOrder(order)} type="button">⌕</button></div></td>
+                        <td><div className="admin-product-row-actions"><button aria-label={`Kelola pesanan ${order.id}`} onClick={() => openOrder(order)} type="button">Edit</button></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -262,11 +214,18 @@ function AdminOrder() {
             </div>
             <div className="admin-order-detail">
               <div className="admin-order-detail__customer"><span className="admin-order-avatar" aria-hidden="true">{selectedOrder.customer.charAt(0)}</span><div><strong>{selectedOrder.customer}</strong><small>{selectedOrder.email}</small></div></div>
-              <div className="admin-order-detail__product"><img src={selectedOrder.image} alt="" /><div><strong>{selectedOrder.product}</strong><small>1 × {formatPrice(selectedOrder.total)}</small></div><strong>{formatPrice(selectedOrder.total)}</strong></div>
+              {selectedOrder.items.map((item, index) => <div key={index} className="admin-order-detail__product">
+                <img src={foodKitProducts.find(p => p.slug === item.image)?.image ?? selectedOrder.image} alt="" />
+                <div><strong>{item.name}</strong><small>{item.quantity} × {formatPrice(item.price)}</small></div>
+                <strong>{formatPrice(item.quantity * item.price)}</strong>
+              </div>)}
+              <p>{selectedOrder.phone} · Ongkir {formatPrice(selectedOrder.delivery)}</p>
+              {selectedOrder.deliveryNote && <p>Catatan: {selectedOrder.deliveryNote}</p>}
               <dl><div><dt>Tanggal Pesanan</dt><dd>{selectedOrder.orderedAt}</dd></div><div><dt>Metode Pembayaran</dt><dd>{selectedOrder.paymentMethod}</dd></div><div><dt>Alamat Pengiriman</dt><dd>{selectedOrder.address}</dd></div><div><dt>Total Pembayaran</dt><dd>{formatPrice(selectedOrder.total)}</dd></div></dl>
             </div>
             <form className="admin-product-form admin-order-status-form" onSubmit={saveOrderStatus}>
-              <label>Status Pesanan<select onChange={(event) => setDraftStatus(event.target.value as OrderStatus)} value={draftStatus}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+              {error && <p role="alert">{error}</p>}
+              <label>Status Pesanan<select disabled={['Selesai','Dibatalkan'].includes(selectedOrder.status)} onChange={(event) => setDraftStatus(event.target.value as OrderStatus)} value={draftStatus}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
               <div className="admin-product-form__actions">
                 <button className="admin-product-cancel" onClick={() => setSelectedOrderId(null)} type="button">Tutup</button>
                 <button className="admin-product-save" type="submit">Simpan Status</button>

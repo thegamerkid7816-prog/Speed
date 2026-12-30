@@ -62,7 +62,7 @@ function Payment() {
       </header>
 
       <section className="checkout-main">
-        <div className="checkout-breadcrumb"><a href="/cart">Cart</a><span aria-hidden="true">/</span><a href="/checkout">Checkout</a><span aria-hidden="true">/</span><span>Payment</span></div>
+        <div className="checkout-breadcrumb"><a href="/orders">Status Pesanan</a><span>/</span><a href="/cart">Cart</a><span aria-hidden="true">/</span><a href="/checkout">Checkout</a><span aria-hidden="true">/</span><span>Payment</span></div>
         <div className="checkout-heading">
           <span className="checkout-eyebrow">PEMBAYARAN PESANAN</span>
           <h1>Payment</h1>
@@ -119,7 +119,7 @@ function Payment() {
                 <div className="payment-address">
                   <strong>{checkoutDetails.name}</strong>
                   <p>{checkoutDetails.phone} · {checkoutDetails.email}</p>
-                  <p>{checkoutDetails.address}, {checkoutDetails.city}, {checkoutDetails.postalCode}</p>
+                  <p>{checkoutDetails.address}, {checkoutDetails.district && checkoutDetails.district + ', '}{checkoutDetails.city}, {checkoutDetails.postalCode}</p>
                   {checkoutDetails.deliveryNote && <small>Catatan kurir: {checkoutDetails.deliveryNote}</small>}
                 </div>
                 <a className="payment-edit-link" href="/checkout">Ubah detail checkout</a>

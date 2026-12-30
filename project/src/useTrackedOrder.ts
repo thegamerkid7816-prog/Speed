@@ -5,11 +5,19 @@ import { readCurrentOrder, saveCurrentOrder, type PersistedOrder } from './check
 type LiveOrderStatus = Pick<PersistedOrder, 'id' | 'status' | 'paymentStatus' | 'subtotal' | 'delivery' | 'total'>;
 
 export function useTrackedOrder() {
-  const [order, setOrder] = useState(readCurrentOrder);
+  const requested = ['/give-rating','/give_rating'].includes(window.location.pathname)
+    ? new URLSearchParams(window.location.search).get('order') : null;
+  const [order, setOrder] = useState(() => requested ? null : readCurrentOrder());
   const [error, setError] = useState('');
   const initialOrder = useRef(order);
 
   useEffect(() => {
+    if (requested) {
+      apiRequest<{order: PersistedOrder}>('orders', {query: {number: requested}})
+        .then(response => setOrder(response.order))
+        .catch(reason => setError(getApiErrorMessage(reason)));
+      return;
+    }
     const savedOrder = initialOrder.current;
     if (!savedOrder) return;
     const query = {
@@ -18,12 +26,13 @@ export function useTrackedOrder() {
     };
     apiRequest<{ order: LiveOrderStatus }>('orders', { query })
       .then(({ order: liveOrder }) => {
-        const updatedOrder = { ...savedOrder, ...liveOrder };
+        const {status, paymentStatus, subtotal, delivery, total} = liveOrder;
+        const updatedOrder = { ...savedOrder, status, paymentStatus, subtotal, delivery, total };
         saveCurrentOrder(updatedOrder);
         setOrder(updatedOrder);
       })
       .catch((reason: unknown) => setError(getApiErrorMessage(reason)));
-  }, []);
+  }, [requested]);
 
   return { order, error };
 }

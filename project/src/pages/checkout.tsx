@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { apiRequest, getApiErrorMessage } from '../api';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
@@ -7,28 +7,21 @@ import avatar from '../assets/membership/avatar.png';
 import { readCart } from '../cart';
 import { writeCart } from '../cart';
 import { saveCheckoutDetails, saveCurrentOrder, type CheckoutDetails } from '../checkoutOrder';
-import { fetchFoodKitProducts, foodKitProducts, getFoodKitImage } from '../foodKitCatalog';
+import { useBasket } from './Commerce';
+import { getFoodKitImage } from '../foodKitCatalog';
 import './checkout.css';
 
 const formatPrice = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
 function Checkout() {
   const [cart] = useState(readCart);
-  const [catalog, setCatalog] = useState(foodKitProducts);
-  useEffect(() => {
-    fetchFoodKitProducts().then(setCatalog).catch((error: unknown) => console.error('Unable to load the product catalog.', error));
-  }, []);
-  const cartProducts = cart.flatMap((line) => {
-    const product = catalog.find((item) => item.slug === line.slug);
-    return product ? [{ ...product, quantity: line.quantity }] : [];
-  });
-  const subtotal = cartProducts.reduce((total, item) => total + item.price * item.quantity, 0);
-  const delivery = cartProducts.length === 0 || subtotal >= 150000 ? 0 : 15000;
+  const { cartProducts, subtotal, delivery, picker, discount, blocked, problem, loading, district } = useBasket(cart);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (delivery === null || blocked || submitting) return;
     const formData = new FormData(event.currentTarget);
     const payment = formData.get('payment');
     if (payment !== 'bank-transfer' && payment !== 'e-wallet' && payment !== 'cash-on-delivery') {
@@ -40,7 +33,8 @@ function Checkout() {
       phone: String(formData.get('phone') ?? ''),
       email: String(formData.get('email') ?? ''),
       address: String(formData.get('address') ?? ''),
-      city: String(formData.get('city') ?? ''),
+      city: 'Kota Bandung',
+      district,
       postalCode: String(formData.get('postalCode') ?? ''),
       deliveryNote: String(formData.get('deliveryNote') ?? ''),
       payment,
@@ -65,6 +59,7 @@ function Checkout() {
         method: 'POST',
         body: {
           details,
+          expectedTotal: subtotal + delivery,
           items: cart.map(({ slug, quantity }) => ({ slug, quantity })),
         },
       });
@@ -116,7 +111,7 @@ function Checkout() {
           <p>Lengkapi detail pengiriman dan pilih metode pembayaran.</p>
         </div>
 
-        {cartProducts.length === 0 ? (
+        {loading ? <p role="status">Memuat pesanan…</p> : problem || blocked ? <p role="alert">{problem || 'Stok berubah. Periksa kembali keranjang.'} <a href="/cart">Ke keranjang</a></p> : cartProducts.length === 0 ? (
           <section className="checkout-empty">
             <div className="checkout-empty__icon" aria-hidden="true">🛍</div>
             <h2>Belum ada pesanan untuk checkout</h2>
@@ -145,8 +140,9 @@ function Checkout() {
                 </div>
                 <div className="checkout-fields">
                   <label className="checkout-fields__wide">Alamat Lengkap<textarea name="address" autoComplete="street-address" rows={3} placeholder="Nama jalan, nomor rumah, gedung, atau patokan" required /></label>
-                  <label>Kota<input name="city" autoComplete="address-level2" placeholder="Kota" required /></label>
-                  <label>Kode Pos<input name="postalCode" autoComplete="postal-code" inputMode="numeric" placeholder="Kode pos" required /></label>
+                  <label>Kota<input value="Kota Bandung" readOnly /></label>
+                  <label>Kode Pos<input name="postalCode" autoComplete="postal-code" inputMode="numeric" placeholder="Kode pos" pattern="40[1-6][0-9]{2}" title="Kode pos Kota Bandung, 401xx–406xx" required /></label>
+                  {picker}
                   <label className="checkout-fields__wide">Catatan untuk Kurir <span className="checkout-optional">(opsional)</span><textarea name="deliveryNote" rows={2} placeholder="Contoh: rumah pagar putih, titip ke resepsionis" /></label>
                 </div>
               </section>
@@ -177,10 +173,11 @@ function Checkout() {
                 ))}
               </div>
               <div className="checkout-summary__line"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-              <div className="checkout-summary__line"><span>Pengiriman</span><strong>{delivery === 0 ? 'Gratis' : formatPrice(delivery)}</strong></div>
-              <p className="checkout-summary__note">{delivery === 0 ? 'Kamu mendapatkan gratis ongkir!' : 'Gratis ongkir untuk pesanan di atas Rp 150.000.'}</p>
-              <div className="checkout-summary__total"><span>Total Pembayaran</span><strong>{formatPrice(subtotal + delivery)}</strong></div>
-              <button className="checkout-primary checkout-submit" disabled={submitting} type="submit">
+              <div className="checkout-summary__line"><span>Pengiriman</span><strong>{delivery === null ? 'Pilih kecamatan' : delivery === 0 ? 'Gratis' : formatPrice(delivery)}</strong></div>
+              
+              {discount > 0 && <p className="district-note">Harga sudah termasuk diskon member {discount}%.</p>}
+              <div className="checkout-summary__total"><span>Total Pembayaran</span><strong>{delivery === null ? '—' : formatPrice(subtotal + delivery)}</strong></div>
+              <button className="checkout-primary checkout-submit" disabled={submitting || delivery === null} type="submit">
                 {submitting ? 'Menyimpan pesanan…' : 'Konfirmasi Pesanan'} <span aria-hidden="true">→</span>
               </button>
               {error && <p className="checkout-error" role="alert">{error}</p>}

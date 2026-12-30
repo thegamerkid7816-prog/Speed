@@ -111,7 +111,9 @@ CREATE TABLE IF NOT EXISTS membership_plan (
 CREATE TABLE IF NOT EXISTS memberships (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL UNIQUE,
-  status ENUM('Aktif', 'Nonaktif') NOT NULL DEFAULT 'Aktif',
+  status ENUM('Aktif','Nonaktif','Menunggu') NOT NULL DEFAULT 'Nonaktif',
+  payment_reference VARCHAR(80) NULL UNIQUE,
+  requested_price DECIMAL(12,2) NULL,
   joined_at DATE NOT NULL,
   next_billing DATE NULL,
   CONSTRAINT fk_memberships_user FOREIGN KEY (user_id) REFERENCES users(id)

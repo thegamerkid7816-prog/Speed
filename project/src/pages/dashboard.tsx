@@ -56,6 +56,7 @@ function Dashboard({ isLoggedIn = false }: DashboardProps) {
 
         {isLoggedIn ? (
           <div className="dashboard-auth-actions">
+            <a className="history-link" href="/orders">Pesanan</a>
             <a className="dashboard-basket" href="/cart" aria-label="Keranjang belanja">
               <img src={basket} alt="" />
             </a>
@@ -181,7 +182,7 @@ function Dashboard({ isLoggedIn = false }: DashboardProps) {
             <a href="#food-kits">Semua Resep</a>
             <a href="#food-kits">Menu Mingguan</a>
             <a href="#kategori">Kategori Sehat</a>
-            <a href="#membership">Paket Hadiah</a>
+            <a href="/membership">Paket Hadiah</a>
           </div>
           <div>
             <h3>Perusahaan</h3>

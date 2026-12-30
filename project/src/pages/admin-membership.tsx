@@ -10,7 +10,7 @@ import './admin-dashboard.css';
 import './admin-product.css';
 import './admin-membership.css';
 
-type MemberStatus = 'Aktif' | 'Nonaktif';
+type MemberStatus = 'Aktif' | 'Nonaktif' | 'Menunggu';
 type MembershipPlan = {
   name: string;
   monthlyPrice: number;
@@ -23,14 +23,15 @@ type MembershipMember = {
   name: string;
   email: string;
   joinedAt: string;
-  nextBilling: string;
+  nextBilling: string | null;
+  reference?: string;
+  amount?: number;
   orders: number;
   points: number;
   status: MemberStatus;
 };
 
 const PLAN_STORAGE_KEY = 'dapo-admin-membership-plan';
-const MEMBERS_STORAGE_KEY = 'dapo-admin-membership-members';
 
 const defaultPlan: MembershipPlan = {
   name: 'Paket Eksklusif',
@@ -45,16 +46,6 @@ const defaultPlan: MembershipPlan = {
   ],
 };
 
-const sampleMembers: MembershipMember[] = [
-  { id: 'MBR-0018', name: 'Nadia Putri', email: 'nadia.putri@email.com', joinedAt: '12 Agu 2026', nextBilling: '12 Des 2026', orders: 18, points: 180, status: 'Aktif' },
-  { id: 'MBR-0017', name: 'Rizky Pratama', email: 'rizky.pratama@email.com', joinedAt: '08 Agu 2026', nextBilling: '08 Des 2026', orders: 14, points: 140, status: 'Aktif' },
-  { id: 'MBR-0016', name: 'Siti Rahma', email: 'siti.rahma@email.com', joinedAt: '01 Agu 2026', nextBilling: '01 Des 2026', orders: 12, points: 120, status: 'Aktif' },
-  { id: 'MBR-0015', name: 'Dimas Saputra', email: 'dimas.saputra@email.com', joinedAt: '26 Jul 2026', nextBilling: '26 Des 2026', orders: 9, points: 90, status: 'Aktif' },
-  { id: 'MBR-0014', name: 'Alya Maharani', email: 'alya.maharani@email.com', joinedAt: '19 Jul 2026', nextBilling: '19 Des 2026', orders: 7, points: 70, status: 'Aktif' },
-  { id: 'MBR-0013', name: 'Fajar Ramadhan', email: 'fajar.ramadhan@email.com', joinedAt: '10 Jul 2026', nextBilling: '10 Des 2026', orders: 5, points: 50, status: 'Nonaktif' },
-  { id: 'MBR-0012', name: 'Maya Lestari', email: 'maya.lestari@email.com', joinedAt: '02 Jul 2026', nextBilling: '02 Des 2026', orders: 3, points: 30, status: 'Nonaktif' },
-];
-
 function isMembershipPlan(value: unknown): value is MembershipPlan {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -64,20 +55,6 @@ function isMembershipPlan(value: unknown): value is MembershipPlan {
     && 'discountPercent' in value && typeof value.discountPercent === 'number' && Number.isFinite(value.discountPercent)
     && 'pointsPerOrder' in value && typeof value.pointsPerOrder === 'number' && Number.isFinite(value.pointsPerOrder)
     && 'benefits' in value && Array.isArray(value.benefits) && value.benefits.every((benefit) => typeof benefit === 'string');
-}
-
-function isMembershipMember(value: unknown): value is MembershipMember {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  return 'id' in value && typeof value.id === 'string'
-    && 'name' in value && typeof value.name === 'string'
-    && 'email' in value && typeof value.email === 'string'
-    && 'joinedAt' in value && typeof value.joinedAt === 'string'
-    && 'nextBilling' in value && typeof value.nextBilling === 'string'
-    && 'orders' in value && typeof value.orders === 'number'
-    && 'points' in value && typeof value.points === 'number'
-    && 'status' in value && (value.status === 'Aktif' || value.status === 'Nonaktif');
 }
 
 function readPlan(): MembershipPlan {
@@ -97,30 +74,13 @@ function readPlan(): MembershipPlan {
   }
 }
 
-function readMembers(): MembershipMember[] {
-  const savedMembers = window.localStorage.getItem(MEMBERS_STORAGE_KEY);
-  if (!savedMembers) {
-    return sampleMembers;
-  }
-  try {
-    const parsed: unknown = JSON.parse(savedMembers);
-    if (!Array.isArray(parsed) || !parsed.every(isMembershipMember)) {
-      throw new TypeError('Saved membership members have an invalid shape.');
-    }
-    return parsed;
-  } catch (error) {
-    console.error('Unable to read saved admin membership members.', error);
-    return sampleMembers;
-  }
-}
-
 function formatPrice(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`;
 }
 
 function AdminMembership() {
   const [plan, setPlan] = useState(readPlan);
-  const [members, setMembers] = useState(readMembers);
+  const [members, setMembers] = useState<MembershipMember[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'Semua' | MemberStatus>('Semua');
   const [isPlanFormOpen, setIsPlanFormOpen] = useState(false);
@@ -193,16 +153,16 @@ function AdminMembership() {
     }
   }
 
-  async function toggleMemberStatus(member: MembershipMember) {
-    const status = member.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  async function toggleMemberStatus(member: MembershipMember, status: 'Aktif' | 'Nonaktif') {
+    if (status === 'Aktif' && !window.confirm(
+      'Sudah memeriksa transfer ' + member.reference + ' senilai ' + formatPrice(Number(member.amount)) + ' untuk ' + member.email + '?'
+    )) return;
     try {
       await apiRequest('membership/members', {
-        method: 'PATCH',
-        query: { id: member.id },
-        body: { status },
+        method: 'PATCH', query: { id: member.id },
+        body: { status, previous: member.status, verifiedReference: member.reference },
       });
-      setMembers(members.map((item) => item.id === member.id ? { ...item, status } : item));
-      setError('');
+      window.location.reload();
     } catch (reason) {
       setError(getApiErrorMessage(reason));
     }
@@ -308,7 +268,7 @@ function AdminMembership() {
               </label>
             </div>
             <div className="admin-product-tabs" aria-label="Filter status membership">
-              {(['Semua', 'Aktif', 'Nonaktif'] as const).map((status) => {
+              {(['Semua', 'Menunggu', 'Aktif', 'Nonaktif'] as const).map((status) => {
                 const count = status === 'Semua' ? members.length : members.filter((member) => member.status === status).length;
                 return <button aria-pressed={statusFilter === status} className={statusFilter === status ? 'is-active' : ''} key={status} onClick={() => setStatusFilter(status)} type="button">{status}<span>{count}</span></button>;
               })}
@@ -318,17 +278,20 @@ function AdminMembership() {
             ) : (
               <div className="admin-table-wrap">
                 <table className="admin-membership-table">
-                  <thead><tr><th>Anggota</th><th>Bergabung</th><th>Tagihan berikutnya</th><th>Pesanan</th><th>Poin</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <thead><tr><th>Anggota</th><th>Bergabung</th><th>Referensi / Tagihan</th><th>Pesanan</th><th>Poin</th><th>Status</th><th>Aksi</th></tr></thead>
                   <tbody>
                     {filteredMembers.map((member) => (
                       <tr key={member.id}>
                         <td><span className="admin-membership-member"><span aria-hidden="true">{member.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span><strong>{member.name}</strong><small>{member.email}</small></span></span></td>
-                        <td>{member.joinedAt}</td>
-                        <td>{member.nextBilling}</td>
+                        <td>{member.status === 'Menunggu' ? '—' : member.joinedAt}</td>
+                        <td>{member.status === 'Menunggu' ? <>{member.reference}<br />{formatPrice(Number(member.amount))}</> : member.nextBilling ?? '—'}</td>
                         <td>{member.orders}</td>
                         <td><strong className="admin-membership-points">{member.points} pts</strong></td>
                         <td><span className={`admin-product-status ${member.status === 'Aktif' ? 'is-active' : 'is-inactive'}`}>{member.status}</span></td>
-                        <td><div className="admin-product-row-actions"><button aria-label={member.status === 'Aktif' ? `Nonaktifkan membership ${member.name}` : `Aktifkan membership ${member.name}`} onClick={() => toggleMemberStatus(member)} type="button">{member.status === 'Aktif' ? '◉' : '○'}</button></div></td>
+                        <td>
+                          {member.status === 'Menunggu' && <button className="member-action" onClick={() => toggleMemberStatus(member, 'Aktif')}>Verifikasi</button>}
+                          {member.status !== 'Nonaktif' && <button className="member-action" onClick={() => toggleMemberStatus(member, 'Nonaktif')}>{member.status === 'Menunggu' ? 'Tolak' : 'Nonaktifkan'}</button>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

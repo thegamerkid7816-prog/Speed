@@ -29,6 +29,7 @@ const products = [
 
 function FoodKits() {
   const [catalog, setCatalog] = useState(products);
+  const [added, setAdded] = useState('');
   const [apiError, setApiError] = useState('');
 
   useEffect(() => {
@@ -77,6 +78,7 @@ function FoodKits() {
       </header>
 
       <section className="foodkits-main">
+        {added && <p className="basket-feedback" role="status">{added} ditambahkan. <a href="/cart">Buka keranjang →</a></p>}
         {apiError && <p role="status">{apiError} Menampilkan katalog cadangan.</p>}
         <div className="foodkits-heading">
           <div>
@@ -99,7 +101,7 @@ function FoodKits() {
               <div className="foodkit-card__image">
                 <img src={product.image} alt={product.name} />
                 {product.badge && <span className="foodkit-card__badge">{product.badge}</span>}
-                <button type="button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => addCartItem(product.slug, 1)}>+</button>
+                <button type="button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => { addCartItem(product.slug, 1); setAdded(product.name); }}>+</button>
               </div>
               <div className="foodkit-card__body">
                 <div className="foodkit-card__rating">

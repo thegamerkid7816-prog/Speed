@@ -179,10 +179,12 @@ function FoodKitDetail() {
   const activeCookingSteps = isCarbonara ? carbonaraCookingSteps : hasExtendedLayout ? udangCookingSteps : isKatsu ? katsuCookingSteps : cookingSteps;
   const activeIngredients = isCarbonara ? carbonaraIngredients : hasExtendedLayout ? udangIngredients : isKatsu ? katsuIngredients : ingredients;
 
+  const [added, setAdded] = useState(false);
   function handleAddToCart() {
     const orderQuantity = quantity > 0 ? quantity : 1;
     addCartItem(product.slug, orderQuantity);
     setQuantity(orderQuantity);
+    setAdded(true);
   }
 
   function handleBuyNow() {
@@ -298,6 +300,7 @@ function FoodKitDetail() {
 
             <div className="detail-subtotal"><span>Subtotal</span><strong>Rp {(unitPrice * quantity).toLocaleString('id-ID')}</strong></div>
             <button className="detail-buy" type="button" onClick={handleBuyNow}>Beli Sekarang</button>
+            {added && <a role="status" className="basket-feedback" href="/cart">Ditambahkan · Buka keranjang →</a>}
             <button className="detail-cart" type="button" onClick={handleAddToCart}>
               <span aria-hidden="true">{hasExtendedLayout ? <img alt="" src={detail3Cart} /> : '▱'}</span> Tambah ke Keranjang
             </button>
