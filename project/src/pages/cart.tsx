@@ -1,26 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
 import avatar from '../assets/membership/avatar.png';
 import { readCart, writeCart, type CartLine } from '../cart';
-import { fetchFoodKitProducts, foodKitProducts } from '../foodKitCatalog';
+import { useBasket } from './Commerce';
 import './cart.css';
 
 const formatPrice = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
 function Cart() {
   const [cart, setCart] = useState<CartLine[]>(readCart);
-  const [catalog, setCatalog] = useState(foodKitProducts);
-  useEffect(() => {
-    fetchFoodKitProducts().then(setCatalog).catch((error: unknown) => console.error('Unable to load the product catalog.', error));
-  }, []);
-  const cartProducts = cart.flatMap((line) => {
-    const product = catalog.find((item) => item.slug === line.slug);
-    return product ? [{ ...product, quantity: line.quantity }] : [];
-  });
-  const subtotal = cartProducts.reduce((total, item) => total + item.price * item.quantity, 0);
-  const delivery = cartProducts.length === 0 || subtotal >= 150000 ? 0 : 15000;
+  const { catalog, cartProducts, subtotal, delivery, picker, discount, blocked, problem, loading, unavailable } = useBasket(cart);
 
   function updateQuantity(slug: string, quantity: number) {
     const updatedCart = quantity > 0
@@ -64,17 +55,18 @@ function Cart() {
         <div className="cart-breadcrumb"><a href="/food-kits">Food Kits</a><span aria-hidden="true">/</span><span>Cart</span></div>
         <div className="cart-title-row">
           <div>
-            <span className="cart-eyebrow">DAPO FOOD KITS</span>
-            <h1>Cart</h1>
-            <p>Periksa kembali pilihan menu sebelum melanjutkan pesanan.</p>
+            
+            <h1>Keranjang Belanja</h1>
+            
           </div>
-          <span className="cart-count">{cartProducts.length} {cartProducts.length === 1 ? 'menu' : 'menu'}</span>
+          <span className="cart-count">{cart.reduce((n, item) => n + item.quantity, 0)} kit</span>
         </div>
 
-        {cartProducts.length > 0 ? (
+        {loading ? <p role="status">Memuat keranjang…</p> : problem ? <p role="alert">{problem} <a href="/cart">Coba lagi</a></p> : cart.length > 0 ? (
           <div className="cart-layout">
             <section className="cart-items" aria-label="Menu di keranjang">
-              <div className="cart-items__heading"><strong>Menu pilihan Anda</strong><span>{cartProducts.length} item</span></div>
+              <div className="cart-items__heading"><strong>Produk</strong><span>Harga</span><span>Jumlah</span><span>Subtotal</span></div>
+              {unavailable.map(line => <p key={line.slug}>{line.slug} tidak tersedia. <button type="button" onClick={() => removeItem(line.slug)}>Hapus</button></p>)}
               {cartProducts.map((item) => (
                 <article className="cart-item" key={item.slug}>
                   <a className="cart-item__image" href={`/food-kit-detail/${item.slug}`}>
@@ -83,14 +75,16 @@ function Cart() {
                   <div className="cart-item__details">
                     <a className="cart-item__name" href={`/food-kit-detail/${item.slug}`}>{item.name}</a>
                     <p>{item.description}</p>
+                    {item.quantity > Math.min(99, item.stock ?? 0) && <p role="alert">Maksimal {Math.min(99, item.stock ?? 0)} kit. Kurangi jumlah atau hapus.</p>}
                     <span className="cart-item__unit-price">{formatPrice(item.price)} <small>/ kit</small></span>
                     <button className="cart-item__remove" type="button" onClick={() => removeItem(item.slug)}>Hapus</button>
                   </div>
+                  <strong className="cart-price-column">{formatPrice(item.price)}</strong>
                   <div className="cart-item__controls">
                     <div className="cart-quantity" aria-label={`Jumlah ${item.name}`}>
                       <button type="button" aria-label={`Kurangi ${item.name}`} onClick={() => updateQuantity(item.slug, item.quantity - 1)}>−</button>
                       <span>{item.quantity}</span>
-                      <button type="button" aria-label={`Tambah ${item.name}`} onClick={() => updateQuantity(item.slug, item.quantity + 1)}>+</button>
+                      <button type="button" disabled={item.quantity >= Math.min(99, item.stock ?? 0)} aria-label={`Tambah ${item.name}`} onClick={() => updateQuantity(item.slug, item.quantity + 1)}>+</button>
                     </div>
                     <strong>{formatPrice(item.price * item.quantity)}</strong>
                   </div>
@@ -102,10 +96,12 @@ function Cart() {
             <aside className="cart-summary">
               <h2>Ringkasan Pesanan</h2>
               <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-              <div><span>Pengiriman</span><strong>{delivery === 0 ? 'Gratis' : formatPrice(delivery)}</strong></div>
-              <p className="cart-summary__note">{delivery === 0 ? 'Kamu mendapatkan gratis ongkir!' : 'Gratis ongkir untuk pesanan di atas Rp 150.000.'}</p>
-              <div className="cart-summary__total"><span>Total</span><strong>{formatPrice(subtotal + delivery)}</strong></div>
-              <a className="cart-checkout" href="/checkout">Lanjut ke Pembayaran <span aria-hidden="true">→</span></a>
+              <div><span>Pengiriman</span><strong>{delivery === null ? 'Pilih kecamatan' : delivery === 0 ? 'Gratis' : formatPrice(delivery)}</strong></div>
+              {picker}
+              {discount > 0 && <p className="district-note">Harga sudah termasuk diskon member {discount}%.</p>}
+              <div className="cart-summary__total"><span>Total Pembayaran</span><strong>{delivery === null ? '—' : formatPrice(subtotal + delivery)}</strong></div>
+              {blocked ? <p role="alert">Periksa ketersediaan produk.</p> : <a className="cart-checkout" href="/checkout">Lanjut Checkout →</a>}
+              <a className="history-link" href="/orders">Status Pesanan</a>
               <p className="cart-summary__secure">Pembayaran aman dan bahan segar terjamin.</p>
             </aside>
           </div>

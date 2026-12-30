@@ -1,3 +1,6 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { apiRequest, getApiErrorMessage } from '../api';
+import type { Commerce } from './Commerce';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import avatar from '../assets/membership/avatar.png';
@@ -7,12 +10,7 @@ import gift from '../assets/membership/gift.png';
 import done from '../assets/membership/done.png';
 import './membership.css';
 
-const benefits = [
-  'Diskon hingga 20% untuk semua food kit',
-  'Mendapatkan 10 poin setiap transaksi',
-  'Tukar poin dengan voucher menarik',
-  'Layanan pelanggan prioritas',
-];
+type Plan = { name: string; monthlyPrice: number; benefits: string[]; discountPercent: number; pointsPerOrder: number };
 
 const memberBenefits = [
   {
@@ -38,6 +36,33 @@ const memberBenefits = [
 ];
 
 function Membership() {
+  const [plan, setPlan] = useState<Plan>();
+  const [account, setAccount] = useState<Commerce>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const status = account?.member?.status;
+  useEffect(() => {
+    Promise.all([apiRequest<{plan: Plan}>('membership/plan'), apiRequest<Commerce>('commerce')])
+      .then(([result, info]) => { setPlan(result.plan); setAccount(info); })
+      .catch(reason => setError(getApiErrorMessage(reason)));
+  }, []);
+
+  async function request(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!account || !plan || busy) return;
+    const reference = new FormData(event.currentTarget).get('reference');
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest('membership/request', {method: 'POST', body: {reference, price: plan.monthlyPrice}});
+      document.querySelector('.member-request')?.scrollIntoView({block: 'center'});
+      setAccount({...account, member: {status: 'Menunggu', nextBilling: null, points: 0}});
+      setOpen(false);
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    } finally { setBusy(false); }
+  }
   return (
     <main className="membership-page">
       <header className="membership-header">
@@ -62,19 +87,23 @@ function Membership() {
       </header>
 
       <section className="membership-hero">
-        <span className="membership-eyebrow">Berlangganan &amp; Hemat 20%</span>
+        <span className="membership-eyebrow">Hemat {plan?.discountPercent ?? "…"}% dengan membership</span>
         <h1>
           Masak Lebih Hemat &amp; Praktis
           <br />
           dengan Berlangganan
         </h1>
         <p>
-          Pilih paket ini sesuai dengan gaya hidup Anda. Dapatkan harga lebih murah,
-          <br />
-          gratis ongkir, dan menu eksklusif setiap minggu.
+          Diskon otomatis saat belanja dengan akun aktif.<br />
+          Gratis ongkir mulai Rp{account?.freeFrom.toLocaleString('id-ID')} setelah diskon.
         </p>
       </section>
 
+      <section className="member-request" aria-live="polite" id="member-status">
+        {status === 'Aktif' && <p>Aktif hingga {account?.member?.nextBilling ?? '—'} · {account?.member?.points} poin <a href="/food-kits">Belanja sekarang</a></p>}
+        {status === 'Menunggu' && <p>Menunggu verifikasi pembayaran oleh admin. Diskon berlaku setelah disetujui.</p>}
+        {error && <p role="alert">{error}</p>}
+      </section>
       <section className="membership-content" aria-label="Pilihan keanggotaan">
         <article className="membership-benefits">
           <h2>Keuntungan Menjadi Member DAPO</h2>
@@ -86,7 +115,7 @@ function Membership() {
                 </span>
                 <div>
                   <h3>{benefit.title}</h3>
-                  <p>{benefit.description}</p>
+                  <p>{benefit.icon === voucher ? 'Diskon ' + (plan?.discountPercent ?? '…') + '% untuk food kit.' : benefit.icon === armyStar ? (plan?.pointsPerOrder ?? '…') + ' poin setiap pesanan selesai.' : benefit.description}</p>
                 </div>
               </div>
             ))}
@@ -95,15 +124,15 @@ function Membership() {
 
         <article className="membership-plan">
           <div className="membership-plan__header">
-            <h2>Paket Eksklusif</h2>
+            <h2>{plan?.name ?? 'Paket Membership'}</h2>
             <p>Nikmati semua keuntungan premium hanya dengan</p>
           </div>
           <div className="membership-plan__price">
-            <strong>Rp30.000</strong>
+            <strong>{plan ? 'Rp' + plan.monthlyPrice.toLocaleString('id-ID') : '…'}</strong>
             <span>/bulan</span>
           </div>
           <ul className="membership-plan__features">
-            {benefits.map((benefit) => (
+            {plan?.benefits.map((benefit) => (
               <li key={benefit}>
                 <span className="membership-plan__check" aria-hidden="true">
                   <img src={done} alt="" />
@@ -112,9 +141,23 @@ function Membership() {
               </li>
             ))}
           </ul>
-          <button type="button">Berlangganan Sekarang</button>
+          <button type="button" disabled={!plan || status === 'Menunggu' || status === 'Aktif'}
+            onClick={() => {
+              if (!account?.customer) { window.location.href = '/?next=membership'; return; }
+              setOpen(true);
+              requestAnimationFrame(() => document.getElementById('member-payment')?.focus());
+            }}>
+            {status === 'Aktif' ? 'Member Aktif' : status === 'Menunggu' ? 'Menunggu Verifikasi' : account?.customer ? 'Berlangganan Sekarang' : 'Masuk untuk Berlangganan'}
+          </button>
         </article>
       </section>
+      {open && <form className="member-request member-payment" onSubmit={request}>
+        <h2>Konfirmasi pembayaran membership</h2>
+        <p>Hubungi admin DAPO untuk petunjuk pembayaran Rp{plan?.monthlyPrice.toLocaleString('id-ID')}. Setelah transfer, kirim nomor referensi transaksi untuk diverifikasi. Masa aktif satu bulan sejak disetujui.</p>
+        <label>Referensi transfer<input id="member-payment" required name="reference" minLength={5} maxLength={80} pattern="[A-Za-z0-9._\-]{5,80}" /></label>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy}>{busy ? 'Mengirim…' : 'Kirim untuk verifikasi'}</button>
+      </form>}
 
       <footer className="membership-footer">
         <div className="membership-footer__grid">

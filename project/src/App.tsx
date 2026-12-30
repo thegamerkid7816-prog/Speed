@@ -16,6 +16,7 @@ import StudentMenu from './pages/student-menu';
 import FoodKitDetail from './pages/food-kit-detail';
 import ProfilePageOne from './pages/profile-page-1';
 import ProfilePageTwo from './pages/profile-page-2';
+import Orders from './pages/Orders';
 import Cart from './pages/cart';
 import Checkout from './pages/checkout';
 import Payment from './pages/payment';
@@ -68,7 +69,7 @@ function App() {
     return <AdminGate><Suspense fallback={null}><AdminMembership /></Suspense></AdminGate>;
   }
 
-  if (route === '/admin_order' || route === '/admin-order') {
+  if (route === '/admin_order' || route === '/admin-order' || route === '/admin/orders') {
     return <AdminGate><AdminOrder /></AdminGate>;
   }
 
@@ -144,7 +145,9 @@ function App() {
     return <ProfilePageTwo />;
   }
 
-  if (route === '/cart') {
+  if (['/orders', '/order-settings', '/riwayat-pesanan', '/status-pesanan'].includes(route)) return <Orders />;
+
+  if (route === '/cart' || route === '/keranjang') {
     return <Cart />;
   }
 

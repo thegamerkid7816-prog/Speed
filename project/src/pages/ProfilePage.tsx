@@ -132,7 +132,8 @@ function ProfilePage({ variant }: ProfilePageProps) {
           <aside className="profile-sidebar" aria-label="Pengaturan akun">
             <a className={!isEditing ? 'is-active' : ''} href="/profile-page-1">Informasi Profil</a>
             <a className={isEditing ? 'is-active' : ''} href="/profile-page-2">Edit Profil</a>
-            <a href="/food-kits">Pesanan Saya</a>
+            <a href="/orders">Status Pesanan</a>
+            <a href="/cart">Keranjang</a>
             <a href="/membership">Keanggotaan</a>
             <a href="/">Keluar</a>
           </aside>

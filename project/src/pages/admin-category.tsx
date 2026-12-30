@@ -212,7 +212,7 @@ function AdminCategory() {
         <div className="admin-sidebar__label">MENU UTAMA</div>
         <nav className="admin-menu" aria-label="Menu admin">
           <a href="/admin_dashboard"><span>▦</span> Dashboard</a>
-          <a href="/admin_order"><span>▤</span> Pesanan <i>12</i></a>
+          <a href="/admin_order"><span>▤</span> Pesanan</a>
           <a href="/admin_product"><span>▣</span> Produk</a>
           <a className="is-active" href="/admin_category" aria-current="page"><span>▧</span> Kategori</a>
           <button type="button"><span>♙</span> Pelanggan</button>

@@ -28,7 +28,8 @@ function Login() {
     try {
       await apiRequest('auth/login', { method: 'POST', body: { email, password, rememberMe } });
       localStorage.setItem('isLoggedIn', 'true');
-      window.location.href = '/dashboard';
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.href = next === 'membership' ? '/membership' : next === 'orders' ? '/orders' : '/dashboard';
     } catch (error) {
       setMessage(getApiErrorMessage(error));
       setSubmitting(false);

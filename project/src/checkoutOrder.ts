@@ -6,6 +6,7 @@ export type CheckoutDetails = {
   email: string;
   address: string;
   city: string;
+  district?: string;
   postalCode: string;
   deliveryNote: string;
   payment: PaymentMethod;

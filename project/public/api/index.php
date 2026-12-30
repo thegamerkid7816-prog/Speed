@@ -6,6 +6,7 @@ if (!file_exists($backendDb)) {
     $backendDb = dirname(__DIR__) . '/backend/db.php';
 }
 require_once $backendDb;
+require_once __DIR__ . '/commerce.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -146,9 +147,9 @@ function productRows(PDO $pdo, bool $includeInactive, ?string $categorySlug = nu
 
 function orderRows(PDO $pdo, ?int $userId): array
 {
-    $sql = 'SELECT o.*, oi.product_name, oi.image_key, oi.quantity
+    $sql = 'SELECT o.*, oi.product_name, oi.image_key, oi.quantity, oi.unit_price, kit.slug AS item_slug
             FROM orders o
-            LEFT JOIN order_items oi ON oi.order_id = o.id';
+            LEFT JOIN order_items oi ON oi.order_id = o.id LEFT JOIN products kit ON kit.id = oi.product_id';
     $parameters = [];
     if ($userId !== null) {
         $sql .= ' WHERE o.user_id = :user_id';
@@ -188,6 +189,8 @@ function orderRows(PDO $pdo, ?int $userId): array
         if ($row['product_name'] !== null) {
             $orders[$id]['items'][] = [
                 'name' => $row['product_name'],
+                'slug' => $row['item_slug'],
+                'price' => (float)$row['unit_price'],
                 'image' => $row['image_key'],
                 'quantity' => (int) $row['quantity'],
             ];
@@ -222,9 +225,52 @@ function findOrder(PDO $pdo, string $number, ?int $userId, ?string $guestToken =
 }
 
 try {
-    $pdo = database();
     $route = trim((string) ($_GET['route'] ?? ''), '/');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    $pdo = database();
+    if ($route === 'commerce') {
+        requireMethod('GET');
+        $user = currentUser();
+        $member = memberFor($pdo, $user);
+        respond(200, ['rates' => deliveryRates(), 'freeFrom' => FREE_DELIVERY,
+            'customer' => ($user['role'] ?? '') === 'customer', 'member' => $member,
+            'discount' => memberDiscount($member)]);
+    }
+    if ($route === 'membership/request') {
+        requireMethod('POST');
+        $user = requireUser();
+        if ($user['role'] !== 'customer') respond(403, ['error' => 'Gunakan akun pelanggan.']);
+        $input = requestBody();
+        $reference = textValue($input, 'reference', 80);
+        if (!preg_match('/^[A-Za-z0-9._-]{5,80}$/D', $reference)) {
+            respond(422, ['error' => 'Nomor referensi transfer tidak valid.']);
+        }
+        $pdo->beginTransaction();
+        $price = $pdo->query('SELECT monthly_price FROM membership_plan WHERE id=1 FOR UPDATE')->fetchColumn();
+        if ($price === false || !is_numeric($input['price'] ?? null) || (float)$price !== (float)$input['price']) {
+            $pdo->rollBack();
+            respond(409, ['error' => 'Harga berubah. Muat ulang halaman.']);
+        }
+        $check = $pdo->prepare("SELECT id, status, next_billing FROM memberships WHERE user_id=? FOR UPDATE");
+        $check->execute([$user['id']]);
+        $existing = $check->fetch();
+        if ($existing && ($existing['status'] === 'Menunggu' || (memberFor($pdo, $user)['status'] ?? '') === 'Aktif')) {
+            $pdo->rollBack();
+            respond(409, ['error' => 'Keanggotaan aktif atau sedang diverifikasi.']);
+        }
+        try {
+            $sql = $existing
+                ? "UPDATE memberships SET payment_reference=?, requested_price=?, status='Menunggu', next_billing=NULL WHERE user_id=?"
+                : "INSERT INTO memberships (payment_reference, requested_price, user_id, status, joined_at) VALUES (?,?,?,'Menunggu',CURRENT_DATE)";
+            $pdo->prepare($sql)->execute([$reference, $price, $user['id']]);
+            $pdo->commit();
+        } catch (PDOException $exception) {
+            $pdo->rollBack();
+            if ($exception->getCode() === '23000') respond(409, ['error' => 'Referensi sudah digunakan.']);
+            throw $exception;
+        }
+        respond(201, ['status' => 'Menunggu']);
+    }
 
     if ($route === 'health') {
         requireMethod('GET');
@@ -511,6 +557,13 @@ try {
             $address = textValue($details, 'address', 500);
             $city = textValue($details, 'city', 100);
             $postalCode = textValue($details, 'postalCode', 20);
+            $district = textValue($details, 'district', 60);
+            $rates = deliveryRates();
+            if ($city !== 'Kota Bandung' || !isset($rates[$district]) || !preg_match('/^40[1-6][0-9]{2}$/D', $postalCode)) {
+                respond(422, ['error' => 'Pilih kecamatan dan kode pos Kota Bandung yang valid.']);
+            }
+            $city = $district . ', Kota Bandung';
+            $discount = memberDiscount(memberFor($pdo, $user));
             $deliveryNote = textValue($details, 'deliveryNote', 500, false);
             $payment = (string) ($details['payment'] ?? '');
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($payment, ['bank-transfer', 'e-wallet', 'cash-on-delivery'], true)) {
@@ -520,12 +573,15 @@ try {
             try {
                 $guestToken = bin2hex(random_bytes(32));
                 $resolvedItems = [];
+                $seen = [];
                 $subtotal = 0.0;
                 foreach ($items as $item) {
                     if (!is_array($item)) {
                         respond(422, ['error' => 'Item pesanan tidak valid.']);
                     }
                     $slug = slugValue($item);
+                    if (isset($seen[$slug])) respond(422, ['error' => 'Produk duplikat.']);
+                    $seen[$slug] = true;
                     $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
                     if ($quantity === false || $quantity < 1 || $quantity > 99) {
                         respond(422, ['error' => 'Jumlah produk tidak valid.']);
@@ -539,11 +595,15 @@ try {
                     if ((int) $product['stock'] < $quantity) {
                         respond(409, ['error' => "Stok {$product['name']} tidak mencukupi."]);
                     }
-                    $unitPrice = (float) $product['price'];
+                    $unitPrice = round((float)$product['price'] * (100 - $discount) / 100);
                     $subtotal += $unitPrice * $quantity;
                     $resolvedItems[] = [$product, $quantity, $unitPrice];
                 }
-                $delivery = $subtotal >= 150000 ? 0.0 : 15000.0;
+                $delivery = $subtotal >= FREE_DELIVERY ? 0 : $rates[$district];
+                if (!is_numeric($input['expectedTotal'] ?? null) || (float)$input['expectedTotal'] !== $subtotal + $delivery) {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Total berubah. Muat ulang untuk memeriksa harga dan ongkir terbaru.']);
+                }
                 $number = 'DP-' . strtoupper(bin2hex(random_bytes(5)));
                 $statement = $pdo->prepare(
                     'INSERT INTO orders (order_number, user_id, guest_token_hash, customer_name, customer_email, customer_phone, address, city, postal_code, delivery_note, payment_method, subtotal, delivery_fee, total)
@@ -625,6 +685,10 @@ try {
             if (!$order) {
                 $pdo->rollBack();
                 respond(404, ['error' => 'Pesanan tidak ditemukan.']);
+            }
+            if (in_array($order['status'], ['Dibatalkan','Selesai'], true) && $status !== $order['status']) {
+                $pdo->rollBack();
+                respond(409, ['error' => 'Pesanan telah ditutup.']);
             }
             if ($status === 'Dibatalkan' && $order['status'] !== 'Dibatalkan') {
                 $restoreStock = $pdo->prepare('UPDATE products p JOIN order_items oi ON oi.product_id = p.id SET p.stock = p.stock + oi.quantity WHERE oi.order_id = :order_id');
@@ -727,17 +791,27 @@ try {
             if ($memberId === false || !in_array($status, ['Aktif', 'Nonaktif'], true)) {
                 respond(422, ['error' => 'Status membership tidak valid.']);
             }
-            $statement = $pdo->prepare('UPDATE memberships SET status = :status WHERE id = :id');
-            $statement->execute(['status' => $status, 'id' => $memberId]);
+            if ($status === 'Aktif') {
+                $ref = textValue($input, 'verifiedReference', 80);
+                $statement = $pdo->prepare("UPDATE memberships SET status='Aktif', joined_at=CURRENT_DATE,
+                    next_billing=DATE_ADD(CURRENT_DATE, INTERVAL 1 MONTH)
+                    WHERE id=? AND status='Menunggu' AND payment_reference=?");
+                $statement->execute([$memberId, $ref]);
+            } else {
+                $statement = $pdo->prepare("UPDATE memberships SET status='Nonaktif' WHERE id=? AND status=?");
+                $statement->execute([$memberId, textValue($input, 'previous', 20)]);
+            }
+            if (!$statement->rowCount()) respond(409, ['error' => 'Data berubah. Muat ulang daftar anggota.']);
             respond(200, ['message' => 'Status membership diperbarui.']);
         }
         requireMethod('GET');
         $statement = $pdo->query(
-            "SELECT u.id, u.name, u.email, m.joined_at AS joinedAt, m.next_billing AS nextBilling,
-                    m.status, COUNT(DISTINCT o.id) AS orders, COUNT(DISTINCT r.id) * 10 AS points
+            "SELECT m.id, u.name, u.email, m.payment_reference AS reference, m.requested_price AS amount, m.joined_at AS joinedAt, m.next_billing AS nextBilling,
+                    IF(m.status='Aktif' AND m.next_billing <= CURRENT_DATE, 'Nonaktif', m.status) AS status,
+                    COUNT(DISTINCT o.id) AS orders, COUNT(DISTINCT IF(o.status='Selesai' AND o.created_at >= m.joined_at,o.id,NULL)) * MAX(p.points_per_order) AS points
              FROM memberships m JOIN users u ON u.id = m.user_id
              LEFT JOIN orders o ON o.user_id = u.id AND o.status <> 'Dibatalkan'
-             LEFT JOIN reviews r ON r.user_id = u.id
+             JOIN membership_plan p ON p.id=1
              GROUP BY m.id ORDER BY m.joined_at DESC",
         );
         respond(200, ['members' => $statement->fetchAll()]);

@@ -1,0 +1,57 @@
+.district-picker { display:grid; gap:8px; margin:16px 0; text-align:left; font:600 14px/1.45 Arial,sans-serif; color:#0f5238 }
+.district-picker select,.member-payment input { width:100%; min-width:0; padding:12px; background:white; color:#191c1a; border:1px solid #bfc9c1; border-radius:8px; font:inherit }
+.district-picker small,.district-note { font:400 13px/1.5 Arial,sans-serif; color:#404943 }
+.history-link,.basket-feedback a,.orders-shell a,.member-request a { color:#0f5238; font-weight:700 }
+.cart-summary .history-link { display:block; text-align:center; margin:16px auto }
+.basket-feedback { padding:12px 18px; border-radius:12px; background:#d1e8dd; color:#0f2d26; font:600 15px/1.5 Arial,sans-serif }
+.member-request { max-width:620px; margin:0 auto; color:#0f5238; font:500 17px/1.55 Arial,sans-serif; text-align:center }
+.member-payment { margin:24px auto; background:#fff; border:1px solid #d1e8dd; border-radius:16px; padding:24px; text-align:left }
+.member-payment input { display:block; margin:8px 0 16px; scroll-margin:160px }
+.member-payment button,.member-action,.order-buttons button { background:#0f5238; border:none; border-radius:8px; padding:10px 15px; color:white; font-weight:700; cursor:pointer }
+.member-action { font-size:12px; margin:2px; padding:7px }
+.member-action + .member-action { background:#fff1e6; color:#813200 }
+.membership-plan button:disabled { background:#0f5238; cursor:default }
+
+.orders-shell { max-width:1200px; margin:72px auto; width:92%; display:grid; grid-template-columns: minmax(220px, 26%) 1fr; gap:40px; min-height:68vh; align-items:start; color:#191c1a }
+.orders-shell aside,.orders-shell nav,.orders-shell article { background:#fff; border-radius:12px; box-shadow:0 3px 12px #0017120c }
+.orders-shell aside { display:grid; text-align:center; padding:30px 20px; gap:10px; overflow-wrap:anywhere }
+.orders-shell aside img { width:80px; height:80px; border-radius:50%; margin:auto; object-fit:cover }
+.orders-shell aside small { margin-bottom:28px }
+.orders-shell aside a,.orders-shell aside button { text-align:left; padding:14px; text-decoration:none; border:0; border-radius:8px; background:white; color:#414846; font:600 16px Arial; cursor:pointer }
+.orders-shell aside button { color:#a13724; margin-top:30px }
+.orders-shell aside [aria-current] { background:#d1e8dd; color:#0f5238 }
+.orders-shell nav { display:grid; grid-template-columns:repeat(4,1fr); padding:12px 16px 0 }
+.orders-shell nav button { cursor:pointer; background:white; color:#414846; font:600 16px/1.4 Arial; padding:16px 4px; border:0; border-bottom:3px solid transparent }
+.orders-shell nav [aria-pressed=true] { color:#0f5238; border-color:#0f5238 }
+.orders-shell article { margin-top:20px; padding:24px; overflow-wrap:anywhere }
+.order-line,.order-info,.order-buttons { display:flex; align-items:center; gap:16px; justify-content:space-between; flex-wrap:wrap }
+.order-line { margin:16px 0; padding:16px 0; border-block:1px solid #eceeea }
+.order-line img { width:120px; height:94px; border-radius:10px; object-fit:cover }
+.order-line div { flex:1; min-width:100px }
+.order-line p,.order-info,.orders-shell details { font-size:14px; color:#414846 }
+.order-info strong { color:#0f5238; font-size:17px }
+.orders-shell summary { cursor:pointer; margin:16px 0 }
+.order-buttons { justify-content:flex-end }
+.order-buttons a,.order-buttons button { padding:12px 24px; border:1px solid #ff6b00; border-radius:8px; color:#a84500; text-decoration:none; font:600 15px Arial }
+.order-buttons button { background:#ff6b00; color:#191c1a }
+@media(max-width:850px) {
+  .orders-shell { grid-template-columns:100%; gap:18px; margin:24px auto }
+  .orders-shell aside { display:flex; align-items:center; flex-wrap:wrap; padding:12px }
+  .orders-shell aside img { width:36px; height:36px; margin:0 }
+  .orders-shell aside small { display:none }
+  .orders-shell aside a,.orders-shell aside button { padding:8px; margin:0; font-size:13px }
+  .orders-shell nav { grid-template-columns:1fr 1fr }
+  .orders-shell nav button { font-size:14px }
+  .orders-shell article { padding:16px }
+  .order-line img { width:72px; height:72px }
+}
+
+.membership-page .membership-plan { height:auto; min-height:683px; padding-bottom:120px; box-sizing:border-box }
+.member-payment input:focus { outline:2px solid #0f5238 }
+.admin-order-page .admin-product-modal,.admin-product-modal:has(.admin-order-detail) { max-height:88vh; overflow-y:auto }
+.checkout-fields .district-picker { grid-column:1/-1 }
+@media(max-width:600px) {
+  .membership-page .membership-plan { min-height:0 }
+  .member-payment { margin-inline:16px }
+  .dashboard-header .history-link { font-size:13px }
+}

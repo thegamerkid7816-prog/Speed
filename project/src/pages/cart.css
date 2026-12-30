@@ -566,3 +566,27 @@
     justify-content: space-between;
   }
 }
+
+.cart-page { background:#fff6e7; font-family:"Plus Jakarta Sans",Arial,sans-serif }
+.cart-page .cart-title-row h1 { color:#001712; font-weight:700; font-size:clamp(30px,4vw,48px); line-height:1.1; letter-spacing:-.02em }
+.cart-page .cart-checkout { background:#ff6b00; justify-content:center; min-height:60px; font-size:20px; font-weight:600 }
+.cart-page .cart-checkout:hover { background:#c45100 }
+.cart-price-column { display:none }
+.cart-page .cart-summary { order:1 }
+.cart-page .cart-quantity button:disabled { cursor:not-allowed; opacity:.4 }
+@media(min-width:901px) {
+  .cart-page .cart-title-row { position:relative; justify-content:center; margin-bottom:48px }
+  .cart-page .cart-count { position:absolute; right:0 }
+  .cart-page .cart-layout { grid-template-columns:1fr }
+  .cart-page .cart-items__heading,.cart-page .cart-item {
+    display:grid; grid-template-columns:120px minmax(0,1fr) 16% 16% 15%; align-items:center; gap:16px
+  }
+  .cart-page .cart-items__heading { text-transform:uppercase; font:600 14px/1.2 Inter,Arial,sans-serif; letter-spacing:.7px; color:#414846 }
+  .cart-items__heading strong { grid-column:span 2 }
+  .cart-page .cart-item__image { width:120px; height:112px }
+  .cart-price-column { display:block }
+  .cart-item__details .cart-item__unit-price { display:none }
+  .cart-page .cart-item__controls { display:contents }
+  .cart-page .cart-summary { width:min(100%,493px); box-sizing:border-box; justify-self:end }
+}
+@media(max-width:900px) { .cart-items__heading span { display:none } }

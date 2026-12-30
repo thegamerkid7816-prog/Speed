@@ -69,7 +69,7 @@ function AdminDashboard() {
         <div className="admin-sidebar__label">MENU UTAMA</div>
         <nav className="admin-menu" aria-label="Menu admin">
           <a className={activeNav === 'Dashboard' ? 'is-active' : ''} href="/admin_dashboard"><span>▦</span> Dashboard</a>
-          <a className={activeNav === 'Pesanan' ? 'is-active' : ''} href="/admin_order"><span>▤</span> Pesanan <i>12</i></a>
+          <a className={activeNav === 'Pesanan' ? 'is-active' : ''} href="/admin_order"><span>▤</span> Pesanan <i>{pendingOrders}</i></a>
           <a className={activeNav === 'Produk' ? 'is-active' : ''} href="/admin_product"><span>▣</span> Produk</a>
           <a className={activeNav === 'Kategori' ? 'is-active' : ''} href="/admin_category"><span>▧</span> Kategori</a>
           <button className={activeNav === 'Pelanggan' ? 'is-active' : ''} onClick={() => setActiveNav('Pelanggan')} type="button"><span>♙</span> Pelanggan</button>
@@ -120,7 +120,6 @@ function AdminDashboard() {
                 <span className={`admin-metric-card__change${card.tone === 'purple' ? ' admin-metric-card__change--neutral' : ''}`}>{card.change}</span>
               </article>
             ))}
-            {orders.length === 0 && <tr><td colSpan={6}>Belum ada pesanan di database.</td></tr>}
           </section>
 
           <section className="admin-dashboard-panels">
@@ -160,9 +159,10 @@ function AdminDashboard() {
               <table className="admin-orders-table">
                 <thead><tr><th>ID Pesanan</th><th>Pelanggan</th><th>Produk</th><th>Tanggal</th><th>Total</th><th>Status</th></tr></thead>
                 <tbody>
+                  {orders.length === 0 && <tr><td colSpan={6}>Belum ada pesanan di database.</td></tr>}
                   {orders.slice(0, 4).map((order) => (
                     <tr key={order.id}>
-                      <td><strong>{order.id}</strong></td>
+                      <td><a href="/admin_order">{order.id}</a></td>
                       <td>{order.customer}</td>
                       <td>{order.product}</td>
                       <td>{order.orderedAt}</td>

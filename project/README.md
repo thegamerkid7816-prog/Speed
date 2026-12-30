@@ -2,6 +2,16 @@
 
 The frontend is React + TypeScript, and the backend is a PHP JSON API backed by MySQL/MariaDB. The API uses PHP sessions, password hashing, prepared SQL statements, server-side checkout pricing, and stock checks.
 
+## Commerce upgrade for an existing XAMPP installation
+
+1. Back up the existing database. In phpMyAdmin select the DAPO database and import `backend/migrate-commerce.sql` once. New databases only need `backend/schema.sql`.
+2. Copy both `public/api/index.php` and `public/api/commerce.php` to the existing DAPO API directory. Keep the local database credentials unchanged. Deploy the matching frontend at the same time.
+3. Test `/cart`, `/checkout`, `/orders`, `/membership`, `/admin_order`, and `/admin_membership`. Admin screens require the admin sign-in.
+
+Delivery is limited to Kota Bandung. The 30 district assignments in `public/api/commerce.php` are sample rates of Rp10,000, Rp15,000 and Rp20,000. The server applies free shipping from Rp150,000 after discounts. The district is customer-selected. The postal check only validates a city-range format. Confirm the actual address before dispatch.
+
+Membership payments happen outside the app. Give customers the approved payment instructions separately. In the Menunggu tab, compare the submitted reference, amount, account and date against the bank statement and previous payments before approving. Only an admin can activate one month of membership. Renewals require another request. The app has no automatic bank verification or recurring charge. Keep a separate payment ledger as a renewal replaces the last reference. Points reflect completed orders from the current membership start date.
+
 ## Run locally with XAMPP
 
 Yes. Start **Apache** and **MySQL** in the XAMPP Control Panel whenever you use the app.
