@@ -9,6 +9,7 @@ import './admin-dashboard.css';
 type DashboardOrder = {
   id: string;
   customer: string;
+  email: string;
   product: string;
   orderedAt: string;
   saleDay: string;
@@ -24,7 +25,7 @@ const formatPrice = (value: number) => `Rp ${value.toLocaleString('id-ID')}`;
 
 
 function AdminDashboard() {
-  const [activeNav, setActiveNav] = useState('Dashboard');
+  const activeNav: string = 'Dashboard';
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const [error, setError] = useState('');
 
@@ -37,6 +38,7 @@ function AdminDashboard() {
       if (pending) return;
       pending = true;
       try {
+        await apiRequest('snap/sync', {method:'POST', body:{}}).catch(() => null);
         const result = await apiRequest<{orders: DashboardOrder[]}>('orders');
         if (active) { setOrders(result.orders); setError(''); }
       } catch (reason) {
@@ -66,7 +68,7 @@ function AdminDashboard() {
   const peak = Math.max(1, ...series.map(point => point.value));
   const total = series.reduce((sum, point) => sum + point.value, 0);
   const display = (amount: number) => metric === 'sales' ? formatPrice(amount) : amount + ' pesanan';
-  const customers = new Set(orders.map((order) => order.customer)).size;
+  const customers = new Set(orders.map((order) => order.email)).size;
   const pendingOrders = orders.filter((order) => order.status === 'Menunggu' || order.status === 'Diproses').length;
   const summaryCards = [
     { label: 'Total Penjualan Dibayar', value: formatPrice(paidRevenue), change: 'Pembayaran terkonfirmasi', icon: '↗', tone: 'green' },
@@ -97,14 +99,14 @@ function AdminDashboard() {
           <a className={activeNav === 'Pesanan' ? 'is-active' : ''} href="/admin_order"><span>▤</span> Pesanan <i>{pendingOrders}</i></a>
           <a className={activeNav === 'Produk' ? 'is-active' : ''} href="/admin_product"><span>▣</span> Produk</a>
           <a className={activeNav === 'Kategori' ? 'is-active' : ''} href="/admin_category"><span>▧</span> Kategori</a>
-          <button className={activeNav === 'Pelanggan' ? 'is-active' : ''} onClick={() => setActiveNav('Pelanggan')} type="button"><span>♙</span> Pelanggan</button>
+          <a href="/admin_customers"><span>♙</span> Pelanggan</a>
           <a className={activeNav === 'Membership' ? 'is-active' : ''} href="/admin_membership"><span>☆</span> Membership</a>
-          <button className={activeNav === 'Ulasan' ? 'is-active' : ''} onClick={() => setActiveNav('Ulasan')} type="button"><span>☆</span> Ulasan</button>
+          <a href="/admin_reviews"><span>☆</span> Ulasan</a>
+          <a href="/admin_settings"><span>⚙</span> Pengaturan</a>
         </nav>
 
         <div className="admin-sidebar__bottom">
-          <div className="admin-sidebar__label">PREFERENSI</div>
-          <button className={activeNav === 'Pengaturan' ? 'is-active' : ''} onClick={() => setActiveNav('Pengaturan')} type="button"><span>⚙</span> Pengaturan</button>
+          
           <button className="admin-logout" onClick={signOut} type="button"><span>↪</span> Keluar</button>
           <div className="admin-sidebar__profile">
             <img src={avatar} alt="" />
@@ -185,7 +187,7 @@ function AdminDashboard() {
                     <div key={name}><span className="admin-popular-rank">{String(index + 1).padStart(2, '0')}</span><span className="admin-popular-dot admin-popular-dot--green">{name.charAt(0)}</span><span className="admin-popular-name"><strong>{name}</strong><small>Food Kit</small></span><strong>{count} <small>terjual</small></strong></div>
                   ))}
               </div>
-              <button className="admin-text-action" onClick={() => setActiveNav('Produk')} type="button">Lihat semua produk <span aria-hidden="true">→</span></button>
+              <a className="admin-text-action" href="/admin_product">Lihat semua produk →</a>
             </article>
           </section>
 

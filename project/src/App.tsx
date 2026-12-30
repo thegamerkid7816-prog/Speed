@@ -22,6 +22,8 @@ import Checkout from './pages/checkout';
 import Payment from './pages/payment';
 import PaymentSuccessful from './pages/payment-successful';
 import GiveRating from './pages/give-rating';
+import AdminWorkspace, { Settings } from './pages/AdminWorkspace';
+import './pages/enhancements.css';
 import AdminLogin from './pages/admin-login';
 import AdminDashboard from './pages/admin-dashboard';
 import AdminProduct from './pages/admin-product';
@@ -61,6 +63,10 @@ function AdminGate({ children }: { children: ReactNode }) {
 function App() {
   const route = window.location.pathname.replace(/\/+$/, '');
 
+  if (route === '/settings') return <Settings />;
+  if (['/admin_customers','/admin_reviews','/admin_settings'].includes(route)) {
+    return <AdminGate><AdminWorkspace page={route.slice(7)} /></AdminGate>;
+  }
   if (route === '/admin_membership' || route === '/admin-membership') {
     return <AdminGate><Suspense fallback={null}><AdminMembership /></Suspense></AdminGate>;
   }

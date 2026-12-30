@@ -7,6 +7,7 @@ if (!file_exists($backendDb)) {
 }
 require_once $backendDb;
 require_once __DIR__ . '/commerce.php';
+require_once __DIR__ . '/snap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -104,7 +105,7 @@ function publicUser(array $user): array
 function categoryRows(PDO $pdo, bool $includeInactive): array
 {
     $sql = 'SELECT c.slug, c.name, c.description, c.image_key AS image, c.active,
-                   COUNT(p.id) AS product_count
+                   COUNT(CASE WHEN p.active=1 THEN p.id END) AS product_count
             FROM categories c
             LEFT JOIN products p ON p.category_id = c.id
             ' . ($includeInactive ? '' : 'WHERE c.active = 1') . '
@@ -130,7 +131,7 @@ function productRows(PDO $pdo, bool $includeInactive, ?string $categorySlug = nu
     }
     $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
     $statement = $pdo->prepare(
-        'SELECT p.id, p.slug, p.name, p.description, p.price, p.stock, p.image_key AS image, p.active,
+        'SELECT p.id, p.slug, p.name, p.description, p.ingredients, p.tools, p.steps, p.price, p.stock, p.image_key AS image, p.active,
                 c.slug AS category_slug, c.name AS category,
                 (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.product_id=p.id) AS rating,
                 (SELECT COUNT(*) FROM reviews r WHERE r.product_id=p.id) AS reviewCount
@@ -191,6 +192,7 @@ function orderRows(PDO $pdo, ?int $userId, ?int $orderId = null): array
                 'delivery' => (float) $row['delivery_fee'],
                 'status' => $row['status'],
                 'paymentStatus' => $row['payment_status'],
+                'online' => $row['payment_method'] !== 'cash-on-delivery',
                 'paymentMethod' => $paymentLabels[$row['payment_method']] ?? $row['payment_method'],
                 'address' => $row['address'] . ', ' . $row['city'] . ' ' . $row['postal_code'],
                 'deliveryNote' => $row['delivery_note'],
@@ -240,6 +242,30 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $pdo = database();
     $pdo->exec("SET time_zone = '+07:00'");
+    if (str_starts_with($route, 'snap/')) {
+        snapRoute($pdo, $route, dirname($backendDb));
+    }
+    if ($route === 'admin/customers') {
+        requireAdmin();
+        requireMethod('GET');
+        $rows = $pdo->query("SELECT u.id, u.name, u.email, u.phone, DATE(u.created_at) AS joined,
+            IF(m.status='Aktif' AND m.next_billing<=CURRENT_DATE,'Nonaktif',m.status) AS membership,
+            COUNT(o.id) AS orders, MAX(o.created_at) AS lastOrder,
+            COALESCE(SUM(IF(o.payment_status='Dibayar' AND o.status<>'Dibatalkan',o.total,0)),0) AS spend
+            FROM users u LEFT JOIN memberships m ON m.user_id=u.id
+            LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='customer'
+            GROUP BY u.id,u.name,u.email,u.phone,u.created_at,m.status,m.next_billing ORDER BY u.created_at DESC")->fetchAll();
+        respond(200, ['customers' => $rows]);
+    }
+    if ($route === 'admin/reviews') {
+        requireAdmin();
+        requireMethod('GET');
+        $rows = $pdo->query("SELECT r.id, r.rating, r.comment, r.created_at AS posted, u.name AS customer,
+            o.order_number AS number, p.name AS product, p.slug
+            FROM reviews r JOIN users u ON u.id=r.user_id JOIN products p ON p.id=r.product_id
+            JOIN orders o ON o.id=r.order_id ORDER BY r.created_at DESC, r.id DESC")->fetchAll();
+        respond(200, ['reviews' => $rows]);
+    }
     if ($route === 'commerce') {
         requireMethod('GET');
         $user = currentUser();
@@ -484,7 +510,11 @@ try {
             $input = requestBody(3_000_000);
             $slug = slugValue($input);
             $name = textValue($input, 'name', 100);
-            $description = textValue($input, 'description', 500, false);
+            $description = textValue($input, 'description', 500, true);
+            $recipe = [];
+            foreach (['ingredients','tools','steps'] as $field) {
+                $recipe[$field] = array_key_exists($field, $input) ? textValue($input, $field, 8000, false) : null;
+            }
             $category = slugValue($input, 'category');
             $image = slugValue($input, 'image');
             $price = filter_var($input['price'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -530,10 +560,10 @@ try {
                         ->execute([$image, $info['mime'], $photo]);
                 }
                 if ($method === 'POST') {
-                    $statement = $pdo->prepare('INSERT INTO products (category_id, slug, name, description, price, stock, image_key, active) VALUES (:category, :slug, :name, :description, :price, :stock, :image, :active)');
+                    $statement = $pdo->prepare('INSERT INTO products (category_id, slug, name, description, price, stock, image_key, active, ingredients, tools, steps) VALUES (:category, :slug, :name, :description, :price, :stock, :image, :active, :ingredients, :tools, :steps)');
                 } else {
                     $oldSlug = slugValue($_GET, 'slug');
-                    $statement = $pdo->prepare('UPDATE products SET category_id = :category, slug = :slug, name = :name, description = :description, price = :price, stock = :stock, image_key = :image, active = :active WHERE slug = :old_slug');
+                    $statement = $pdo->prepare('UPDATE products SET ingredients=COALESCE(:ingredients,ingredients), tools=COALESCE(:tools,tools), steps=COALESCE(:steps,steps), category_id = :category, slug = :slug, name = :name, description = :description, price = :price, stock = :stock, image_key = :image, active = :active WHERE slug = :old_slug');
 
                 }
                 $statement->execute([
@@ -542,6 +572,7 @@ try {
                     'name' => $name,
                     'description' => $description,
                     'price' => $price,
+                    ...$recipe,
                     'stock' => $stock,
                     ...($method === 'PUT' ? ['old_slug' => $oldSlug] : []),
                     'image' => $image,
@@ -726,7 +757,7 @@ try {
                 respond(422, ['error' => 'Status pesanan tidak valid.']);
             }
             $pdo->beginTransaction();
-            $statement = $pdo->prepare('SELECT id, status, payment_status FROM orders WHERE order_number = :number FOR UPDATE');
+            $statement = $pdo->prepare('SELECT id, status, payment_status, payment_method FROM orders WHERE order_number = :number FOR UPDATE');
             $statement->execute(['number' => $number]);
             $order = $statement->fetch();
             if (!$order) {
@@ -734,6 +765,21 @@ try {
                 respond(404, ['error' => 'Pesanan tidak ditemukan.']);
             }
             $paymentStatus = $input['paymentStatus'] ?? $order['payment_status'];
+            if ($order['payment_method'] !== 'cash-on-delivery' && snapKey(dirname($backendDb)) !== '') {
+                if ($paymentStatus !== $order['payment_status'] ||
+                    ($order['payment_status'] !== 'Dibayar' && !in_array($status, ['Menunggu','Dibatalkan'], true))) {
+                    $pdo->rollBack();
+                    respond(409, ['error' => 'Tunggu konfirmasi Midtrans dan muat ulang pesanan.']);
+                }
+                if ($status === 'Dibatalkan' && $order['status'] !== $status) {
+                    $lock = $pdo->prepare('SELECT 1 FROM snap_payments WHERE order_id=?');
+                    $lock->execute([$order['id']]);
+                    if ($lock->fetchColumn()) {
+                        $pdo->rollBack();
+                        respond(409, ['error' => 'Batalkan transaksi melalui Midtrans terlebih dahulu.']);
+                    }
+                }
+            }
             if (!in_array($paymentStatus, ['Menunggu','Dibayar','Gagal'], true)
                 || ($order['payment_status'] === 'Dibayar' && $paymentStatus !== 'Dibayar')
                 || ($status === 'Dibatalkan' && $paymentStatus !== $order['payment_status'])) {

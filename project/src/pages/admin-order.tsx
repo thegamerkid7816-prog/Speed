@@ -20,6 +20,7 @@ type AdminOrderEntry = {
   status: OrderStatus;
   paymentMethod: string;
   paymentStatus: string;
+  online: boolean;
   delivery: number;
   deliveryNote: string;
   phone: string;
@@ -40,6 +41,8 @@ function AdminOrder() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [payment, setPayment] = useState('');
   const [draftStatus, setDraftStatus] = useState<OrderStatus>('Menunggu');
+  const [gateway,setGateway] = useState(false);
+  const [notice,setNotice] = useState('');
   const [error, setError] = useState('');
   const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? null;
 
@@ -51,10 +54,30 @@ function AdminOrder() {
   }
 
   useEffect(() => {
-    apiRequest<{ orders: AdminOrderEntry[] }>('orders')
-      .then(({ orders: savedOrders }) => applyOrders(savedOrders))
-      .catch((reason: unknown) => setError(getApiErrorMessage(reason)));
-  }, []);
+    let active = true;
+    let busy = false;
+    async function refresh() {
+      if (busy || selectedOrderId) return;
+      busy = true;
+      try {
+        const response = await apiRequest<{orders:AdminOrderEntry[]}>('orders');
+        if (active) applyOrders(response.orders);
+        const sync = await apiRequest<{configured?:boolean;paymentStatus?:string}>('snap/sync',{method:'POST',body:{}});
+        if (!active) return;
+        setGateway(sync.configured !== false);
+        setNotice('');
+        if (sync.paymentStatus && sync.paymentStatus !== 'Menunggu') {
+          const updated = await apiRequest<{orders:AdminOrderEntry[]}>('orders');
+          if (active) applyOrders(updated.orders);
+        }
+      } catch (reason) { if (active) setNotice(getApiErrorMessage(reason)); }
+      finally { busy=false; }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh,15000);
+    window.addEventListener('focus',refresh);
+    return () => {active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+  }, [selectedOrderId]);
 
   const filteredOrders = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -113,13 +136,13 @@ function AdminOrder() {
           <a className="is-active" href="/admin_order" aria-current="page"><span>▤</span> Pesanan <i>{orders.filter((order) => order.status === 'Menunggu').length}</i></a>
           <a href="/admin_product"><span>▣</span> Produk</a>
           <a href="/admin_category"><span>▧</span> Kategori</a>
-          <button type="button"><span>♙</span> Pelanggan</button>
+          <a href="/admin_customers"><span>♙</span> Pelanggan</a>
           <a href="/admin_membership"><span>☆</span> Membership</a>
-          <button type="button"><span>☆</span> Ulasan</button>
+          <a href="/admin_reviews"><span>☆</span> Ulasan</a>
+          <a href="/admin_settings"><span>⚙</span> Pengaturan</a>
         </nav>
         <div className="admin-sidebar__bottom">
-          <div className="admin-sidebar__label">PREFERENSI</div>
-          <button type="button"><span>⚙</span> Pengaturan</button>
+          
           <button className="admin-logout" onClick={signOut} type="button"><span>↪</span> Keluar</button>
           <div className="admin-sidebar__profile">
             <img src={avatar} alt="" />
@@ -148,6 +171,7 @@ function AdminOrder() {
             </div>
           </div>
 
+          {notice && <p role="status">{notice}</p>}
           {error && <p className="admin-category-error" role="alert">{error}</p>}
           <section aria-label="Ringkasan pesanan" className="admin-product-stats">
             <article><span>Total Pesanan</span><strong>{orders.length}</strong></article>
@@ -231,7 +255,7 @@ function AdminOrder() {
             </div>
             <form className="admin-product-form admin-order-status-form" onSubmit={saveOrderStatus}>
               {error && <p role="alert">{error}</p>}
-              <label>Status Pembayaran<select value={payment} disabled={selectedOrder.paymentStatus === 'Dibayar' || draftStatus === 'Dibatalkan'} onChange={event => setPayment(event.target.value)}>
+              <label>Status Pembayaran<select value={payment} disabled={(gateway && selectedOrder.online) || selectedOrder.paymentStatus === 'Dibayar' || draftStatus === 'Dibatalkan'} onChange={event => setPayment(event.target.value)}>
                 <option>Menunggu</option><option>Dibayar</option><option>Gagal</option>
               </select></label>
               <label>Status Pesanan<select disabled={['Selesai','Dibatalkan'].includes(selectedOrder.status)} onChange={(event) => {

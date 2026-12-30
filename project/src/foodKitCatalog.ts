@@ -22,6 +22,9 @@ export const foodKitProducts = [
 export type StoreProduct = (typeof foodKitProducts)[number] & {
   category?: string;
   categorySlug?: string;
+  ingredients: string;
+  tools: string;
+  steps: string;
   stock?: number;
   rating: string;
   reviewCount: number;
@@ -48,6 +51,9 @@ export async function fetchFoodKitProducts(category?: string): Promise<StoreProd
     image: getFoodKitImage(product.image, product.slug),
     category: product.category,
     categorySlug: product.category_slug,
+    ingredients: product.ingredients ?? '',
+    tools: product.tools ?? '',
+    steps: product.steps ?? '',
     stock: product.stock,
     rating: product.rating === null ? '—' : Number(product.rating).toFixed(1),
     reviewCount: Number(product.reviewCount),

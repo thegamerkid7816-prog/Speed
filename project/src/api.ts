@@ -16,6 +16,9 @@ export type ApiCategory = {
 };
 
 export type ApiProduct = {
+  ingredients: string | null;
+  tools: string | null;
+  steps: string | null;
   rating: number | string | null;
   reviewCount: number;
   id: number;

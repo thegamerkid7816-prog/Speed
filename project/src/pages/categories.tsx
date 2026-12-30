@@ -10,39 +10,11 @@ import student from '../assets/categories/student.jpeg';
 import { apiRequest, type ApiCategory } from '../api';
 import './categories.css';
 
-const categories = [
-  {
-    slug: 'menu-praktis',
-    title: 'Menu Praktis',
-    description: 'Masak kurang dari 15 menit. Solusi tepat untuk hari-hari yang sangat sibuk.',
-    image: practical,
-    count: 0,
-  },
-  {
-    slug: 'menu-sehat',
-    title: 'Menu Sehat',
-    description: 'Keseimbangan nutrisi dalam setiap suapan. Rendah kalori namun tetap kaya rasa.',
-    image: healthy,
-    count: 0,
-  },
-  {
-    slug: 'menu-keluarga',
-    title: 'Menu Keluarga',
-    description: 'Porsi besar yang hemat untuk dinikmati bersama keluarga di rumah.',
-    image: family,
-    count: 0,
-  },
-  {
-    slug: 'menu-mahasiswa',
-    title: 'Menu Mahasiswa',
-    description: 'Hemat, praktis, dan lezat. Pilihan tepat untuk konsumsi harian yang tidak menguras kantong.',
-    image: student,
-    count: 0,
-  },
-];
-
 function Categories() {
-  const [catalog, setCatalog] = useState(categories);
+  const [catalog,setCatalog] = useState<{slug:string;title:string;description:string;image:string;count:number}[]>([]);
+  const [query,setQuery] = useState('');
+  const [message,setMessage] = useState('Memuat kategori…');
+  const matches = catalog.filter(c=>c.title.toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(() => {
     apiRequest<{ categories: ApiCategory[] }>('categories')
       .then(({ categories: serverCategories }) => {
@@ -52,7 +24,8 @@ function Categories() {
           'menu-keluarga': family,
           'menu-mahasiswa': student,
         };
-        setCatalog(serverCategories.filter((category) => category.slug !== 'food-kit').map((category) => ({
+        setMessage('');
+        setCatalog(serverCategories.filter(category => Number(category.product_count)>0).map((category) => ({
           slug: category.slug,
           title: category.name,
           description: category.description,
@@ -60,7 +33,7 @@ function Categories() {
           count: category.product_count ?? 0,
         })));
       })
-      .catch((error: unknown) => console.error('Unable to load categories.', error));
+      .catch(() => setMessage('Kategori tidak dapat dimuat. Silakan muat ulang halaman.'));
   }, []);
 
   return (
@@ -97,8 +70,10 @@ function Categories() {
           <p>Pilih kategori makanan favorit dan temukan berbagai paket food kit yang siap dimasak di rumah.</p>
         </div>
 
+        <div className="store-controls"><input aria-label="Cari kategori" type="search" placeholder="Cari kategori…" value={query} onChange={e=>setQuery(e.target.value)} /><a href="/food-kits">Semua Food Kits →</a></div>
+        {!matches.length && <p role="status">{message || 'Tidak ada kategori yang sesuai.'}</p>}
         <div className="categories-grid">
-          {catalog.map((category) => (
+          {matches.map((category) => (
             <article className="category-card" key={category.title}>
               <div className="category-card__image">
                 <img src={category.image} alt="" />
@@ -107,21 +82,13 @@ function Categories() {
               <div className="category-card__body">
                 <h2>{category.title}</h2>
                 <p>{category.description}</p>
-                <a href={category.slug === 'menu-praktis' ? '/practical-menu'
-                  : category.slug === 'menu-sehat' ? '/healthy-menu'
-                    : category.slug === 'menu-keluarga' ? '/family-menu'
-                      : category.slug === 'menu-mahasiswa' ? '/student-menu'
-                        : '/food-kits'}>Lihat Menu</a>
+                <a href={'/food-kits?category='+encodeURIComponent(category.slug)}>Lihat Menu</a>
               </div>
             </article>
           ))}
         </div>
 
-        <nav className="categories-pagination" aria-label="Paginasi kategori">
-          <button type="button" aria-label="Halaman sebelumnya">‹</button>
-          <button className="is-current" type="button" aria-label="Halaman 1" aria-current="page">1</button>
-          <button type="button" aria-label="Halaman berikutnya">›</button>
-        </nav>
+        
       </section>
 
       <footer className="categories-footer">

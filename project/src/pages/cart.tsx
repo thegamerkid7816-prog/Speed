@@ -101,7 +101,6 @@ function Cart() {
               {discount > 0 && <p className="district-note">Harga sudah termasuk diskon member {discount}%.</p>}
               <div className="cart-summary__total"><span>Total Pembayaran</span><strong>{delivery === null ? '—' : formatPrice(subtotal + delivery)}</strong></div>
               {blocked ? <p role="alert">Periksa ketersediaan produk.</p> : <a className="cart-checkout" href="/checkout">Lanjut Checkout →</a>}
-              <a className="history-link" href="/orders">Status Pesanan</a>
               <p className="cart-summary__secure">Pembayaran aman dan bahan segar terjamin.</p>
             </aside>
           </div>
