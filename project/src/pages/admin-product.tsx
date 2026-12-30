@@ -3,8 +3,7 @@ import avatar from '../assets/dashboard/avatar.png';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import { apiRequest, getApiErrorMessage, type ApiCategory, type ApiProduct } from '../api';
-import { readAdminCategories } from '../adminCategoryStore';
-import { foodKitProducts } from '../foodKitCatalog';
+import { foodKitProducts, getFoodKitImage } from '../foodKitCatalog';
 import './admin-dashboard.css';
 import './admin-product.css';
 
@@ -18,15 +17,6 @@ type AdminProductEntry = {
   stock: number;
   active: boolean;
 };
-
-const LEGACY_STORAGE_KEY = 'dapo-admin-products';
-const stockSamples = [24, 18, 32, 15, 21, 12, 27, 16];
-const initialProducts: AdminProductEntry[] = foodKitProducts.map((product, index) => ({
-  ...product,
-  category: 'Food Kit',
-  stock: stockSamples[index] ?? 10,
-  active: true,
-}));
 
 type ProductFormState = {
   name: string;
@@ -47,40 +37,6 @@ const emptyForm: ProductFormState = {
   stock: '0',
   active: true,
 };
-
-function isAdminProduct(value: unknown): value is AdminProductEntry {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  return 'slug' in value && typeof value.slug === 'string'
-    && 'name' in value && typeof value.name === 'string'
-    && 'description' in value && typeof value.description === 'string'
-    && 'price' in value && typeof value.price === 'number' && Number.isFinite(value.price)
-    && 'image' in value && typeof value.image === 'string'
-    && 'category' in value && typeof value.category === 'string'
-    && 'stock' in value && typeof value.stock === 'number' && Number.isInteger(value.stock) && value.stock >= 0
-    && 'active' in value && typeof value.active === 'boolean';
-}
-
-function readProducts(): AdminProductEntry[] {
-  const savedProducts = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-  if (!savedProducts) {
-    return initialProducts;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(savedProducts);
-    if (!Array.isArray(parsed) || !parsed.every(isAdminProduct)) {
-      throw new TypeError('Saved admin products have an invalid shape.');
-    }
-
-    return parsed;
-  } catch (error) {
-    console.error('Unable to read saved admin products.', error);
-    return initialProducts;
-  }
-}
 
 function slugify(value: string) {
   return value
@@ -105,8 +61,29 @@ function formatPrice(value: number) {
 }
 
 function AdminProduct() {
-  const [products, setProducts] = useState(readProducts);
-  const [categories, setCategories] = useState(() => readAdminCategories().map((category) => ({ slug: category.slug, name: category.name })));
+  const [products, setProducts] = useState<AdminProductEntry[]>([]);
+  const [categories, setCategories] = useState<{slug:string;name:string}[]>([]);
+  const [invalidPhoto, setInvalidPhoto] = useState(false);
+  const [photo, setPhoto] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function selectPhoto(file?: File) {
+    setPhoto('');
+    setInvalidPhoto(false);
+    setError('');
+    if (!file) return;
+    if (file.size > 2097152 || !['image/png','image/jpeg','image/webp'].includes(file.type)) {
+      setInvalidPhoto(true);
+      setError('Pilih JPG, PNG, atau WebP maksimal 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    setBusy(true);
+    reader.onload = () => setPhoto(String(reader.result));
+    reader.onerror = () => setError('Gambar tidak dapat dibaca.');
+    reader.onloadend = () => setBusy(false);
+    reader.readAsDataURL(file);
+  }
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [categoryFilter, setCategoryFilter] = useState('Semua kategori');
@@ -121,7 +98,7 @@ function AdminProduct() {
       name: product.name,
       description: product.description,
       price: product.price,
-      image: foodKitProducts.find((item) => item.slug === product.image)?.image ?? foodKitProducts[0].image,
+      image: product.image,
       category: product.category,
       stock: product.stock,
       active: product.active,
@@ -151,19 +128,20 @@ function AdminProduct() {
   }
 
   function openCreateForm() {
+    setPhoto(''); setInvalidPhoto(false); setError('');
     setEditingSlug(null);
     setForm({ ...emptyForm, category: categories[0]?.name ?? '' });
     setIsFormOpen(true);
   }
 
   function openEditForm(product: AdminProductEntry) {
-    const imageProduct = foodKitProducts.find((item) => item.image === product.image) ?? foodKitProducts[0];
+    setPhoto(''); setInvalidPhoto(false); setError('');
     setEditingSlug(product.slug);
     setForm({
       name: product.name,
       description: product.description,
       price: String(product.price),
-      imageSlug: imageProduct.slug,
+      imageSlug: product.image,
       category: categories.some((category) => category.name === product.category) ? product.category : categories[0]?.name ?? '',
       stock: String(product.stock),
       active: product.active,
@@ -177,11 +155,7 @@ function AdminProduct() {
       return;
     }
 
-    const selectedImage = foodKitProducts.find((product) => product.slug === form.imageSlug);
-    if (!selectedImage) {
-      throw new Error('Choose a valid product image before saving.');
-    }
-
+    if (busy || invalidPhoto) return;
     const baseSlug = slugify(form.name) || 'produk';
     const uniqueSlug = editingSlug
       ? editingSlug
@@ -191,7 +165,7 @@ function AdminProduct() {
       name: form.name.trim(),
       description: form.description.trim(),
       price: Number(form.price),
-      image: selectedImage.image,
+      image: form.imageSlug,
       category: form.category,
       stock: Number(form.stock),
       active: form.active,
@@ -202,6 +176,7 @@ function AdminProduct() {
       return;
     }
 
+    setBusy(true);
     try {
       const { products: savedProducts } = await apiRequest<{ products: ApiProduct[] }>(
         'products',
@@ -210,7 +185,8 @@ function AdminProduct() {
           ...(editingSlug ? { query: { slug: editingSlug } } : {}),
           body: {
             ...updatedProduct,
-            image: selectedImage.slug,
+            previousStock: products.find(item => item.slug === editingSlug)?.stock,
+            photo: photo ? photo.split(',')[1] : undefined,
             category: category.slug,
           },
         },
@@ -220,11 +196,11 @@ function AdminProduct() {
       setError('');
     } catch (reason) {
       setError(getApiErrorMessage(reason));
-    }
+    } finally { setBusy(false); }
   }
 
   async function removeProduct(product: AdminProductEntry) {
-    if (!window.confirm(`Hapus ${product.name} dari daftar pratinjau admin?`)) {
+    if (!window.confirm(`Hapus ${product.name} dari katalog?`)) {
       return;
     }
 
@@ -251,7 +227,7 @@ function AdminProduct() {
           query: { slug: product.slug },
           body: {
             ...product,
-            image: foodKitProducts.find((item) => item.image === product.image)?.slug ?? foodKitProducts[0].slug,
+            previousStock: product.stock,
             category: category.slug,
             active: !product.active,
           },
@@ -368,7 +344,7 @@ function AdminProduct() {
                       <tr key={product.slug}>
                         <td>
                           <div className="admin-product-name-cell">
-                            <img src={product.image} alt="" />
+                            <img src={getFoodKitImage(product.image, product.slug)} alt="" />
                             <span><strong>{product.name}</strong><small>{product.description}</small></span>
                           </div>
                         </td>
@@ -403,7 +379,7 @@ function AdminProduct() {
             </div>
             <form className="admin-product-form" onSubmit={handleSubmit}>
               <label>Nama Produk<input autoFocus maxLength={80} onChange={(event) => setForm({ ...form, name: event.target.value })} required value={form.name} /></label>
-              <label>Deskripsi<textarea maxLength={180} onChange={(event) => setForm({ ...form, description: event.target.value })} required rows={3} value={form.description} /></label>
+              <label>Deskripsi<textarea maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} required rows={3} value={form.description} /></label>
               <div className="admin-product-form__row">
                 <label>Harga (Rp)<input min="0" onChange={(event) => setForm({ ...form, price: event.target.value })} required type="number" value={form.price} /></label>
                 <label>Stok<input min="0" onChange={(event) => setForm({ ...form, stock: event.target.value })} required type="number" value={form.stock} /></label>
@@ -413,13 +389,19 @@ function AdminProduct() {
                   <option disabled value="">Pilih kategori</option>
                   {categories.map((category) => <option key={category.slug}>{category.name}</option>)}
                 </select></label>
-                <label>Gambar produk<select onChange={(event) => setForm({ ...form, imageSlug: event.target.value })} value={form.imageSlug}>{foodKitProducts.map((product) => <option key={product.slug} value={product.slug}>{product.name}</option>)}</select></label>
+                <label>Gambar katalog<select onChange={(event) => { setPhoto(''); setInvalidPhoto(false); setError(''); setForm({ ...form, imageSlug: event.target.value }); }} value={form.imageSlug}>
+                  {form.imageSlug.startsWith('photo-') && <option value={form.imageSlug}>Foto tersimpan</option>}{foodKitProducts.map((product) => <option key={product.slug} value={product.slug}>{product.name}</option>)}</select></label>
               </div>
+              <label>Unggah foto baru · JPG, PNG, WebP hingga 2 MB
+                <input key={form.imageSlug} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => selectPhoto(event.target.files?.[0])} />
+              </label>
+              <img width="112" height="84" style={{objectFit:'cover',borderRadius:10}} alt="Pratinjau produk" src={photo || getFoodKitImage(form.imageSlug)} />
+              {error && <p className="admin-category-error" role="alert">{error}</p>}
               <label className="admin-product-form__active"><input checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} type="checkbox" /> Produk aktif</label>
               {categories.length === 0 && <p className="admin-category-error" role="alert">Buat kategori terlebih dahulu melalui <a href="/admin_category">menu Kategori</a>.</p>}
               <div className="admin-product-form__actions">
                 <button className="admin-product-cancel" onClick={() => setIsFormOpen(false)} type="button">Batal</button>
-                <button className="admin-product-save" disabled={categories.length === 0} type="submit">{editingSlug ? 'Simpan Perubahan' : 'Tambah Produk'}</button>
+                <button className="admin-product-save" disabled={busy || invalidPhoto || categories.length === 0} type="submit">{editingSlug ? 'Simpan Perubahan' : 'Tambah Produk'}</button>
               </div>
             </form>
           </section>

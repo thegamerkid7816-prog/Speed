@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS categories (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS product_images (
+  image_key VARCHAR(100) PRIMARY KEY,
+  mime VARCHAR(32) NOT NULL,
+  content MEDIUMBLOB NOT NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS products (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   category_id BIGINT UNSIGNED NOT NULL,
@@ -57,7 +63,8 @@ CREATE TABLE IF NOT EXISTS orders (
   delivery_note VARCHAR(500) NOT NULL DEFAULT '',
   payment_method ENUM('bank-transfer', 'e-wallet', 'cash-on-delivery') NOT NULL,
   payment_status ENUM('Menunggu', 'Dibayar', 'Gagal') NOT NULL DEFAULT 'Menunggu',
-  status ENUM('Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Menunggu',
+  paid_at DATETIME NULL,
+  status ENUM('Menunggu', 'Diproses', 'Dikirim', 'Sampai', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Menunggu',
   subtotal DECIMAL(12, 2) NOT NULL,
   delivery_fee DECIMAL(12, 2) NOT NULL,
   total DECIMAL(12, 2) NOT NULL,

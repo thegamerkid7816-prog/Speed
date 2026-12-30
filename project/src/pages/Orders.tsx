@@ -14,7 +14,7 @@ import './commerce.css';
 type Order = {
   id: string; orderedAt: string; address: string;
   status: string; total: number; delivery: number; paymentMethod: string; paymentStatus: string;
-  items: {name: string; image: string; slug: string | null; quantity: number; price: number}[];
+  items: {name: string; image: string; slug: string | null; reviewed: boolean; quantity: number; price: number}[];
 };
 const tabs = ['Pesanan Diproses', 'Dalam Pengiriman', 'Pesanan Sampai', 'Riwayat Pesanan'];
 const money = (amount: number) => 'Rp' + amount.toLocaleString('id-ID');
@@ -31,17 +31,31 @@ function reorder(order: Order) {
   window.location.href = '/cart';
 }
 
-export default function Orders() {
+const stages = ['Menunggu','Diproses','Dikirim','Sampai','Selesai'];
+export default function Orders({tracking = false}: {tracking?: boolean}) {
+  const number = tracking ? new URLSearchParams(window.location.search).get('order') || readCurrentOrder()?.id : null;
   const [orders, setOrders] = useState<Order[]>();
   const [user, setUser] = useState<ApiUser | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState(3);
   useEffect(() => {
+    let active = true;
+    let loading = false;
     async function load() {
+      if (loading) return;
+      loading = true;
+      try {
       const { user } = await apiRequest<{user: ApiUser | null}>('auth/me');
+      if (!active) return;
+      setError('');
       if (user?.role === 'admin') { window.location.replace('/admin_order'); return; }
       setUser(user);
-      if (user) {
+      if (tracking && number) {
+        const saved = readCurrentOrder();
+        const query = {number, ...(!user && saved?.id === number && saved.accessToken ? {accessToken:saved.accessToken} : {})};
+        const result = await apiRequest<{order: Order}>('orders', {query});
+        if (active) setOrders([result.order]);
+      } else if (user) {
         setOrders((await apiRequest<{orders: Order[]}>('orders')).orders);
       } else {
         const saved = readCurrentOrder();
@@ -49,12 +63,18 @@ export default function Orders() {
         const result = await apiRequest<{order: Order}>('orders', {query: {number: saved.id, accessToken: saved.accessToken}});
         setOrders([result.order]);
       }
+      } catch (reason) {
+        if (active) setError(getApiErrorMessage(reason));
+      } finally { loading = false; }
     }
-    load().catch(reason => setError(getApiErrorMessage(reason)));
-  }, []);
+    void load();
+    const timer = window.setInterval(load, 15000);
+    window.addEventListener('focus', load);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', load); };
+  }, [number,tracking]);
   const visible = orders?.filter(order => tab === 3 || (tab === 0
     ? ['Menunggu','Diproses'].includes(order.status)
-    : order.status === (tab === 1 ? 'Dikirim' : 'Selesai')));
+    : order.status === (tab === 1 ? 'Dikirim' : 'Sampai')));
 
   return <main className="cart-page orders-page">
     <header className="cart-header">
@@ -93,21 +113,27 @@ export default function Orders() {
         }}>Keluar Sesi</button>}
       </aside>
       <section aria-label="Status Pesanan">
-        <nav>{tabs.map((label, index) => <button key={label} aria-pressed={tab === index} onClick={() => setTab(index)}>{label}</button>)}</nav>
+        {tracking ? <div className="track-title"><a href="/orders">← Semua pesanan</a><h1>Lacak Pesanan</h1></div> : <nav>{tabs.map((label, index) => <button key={label} aria-pressed={tab === index} onClick={() => setTab(index)}>{label}</button>)}</nav>}
         {error ? <p role="alert">{error} <a href="/orders">Coba lagi</a></p> :
           !visible ? <p role="status">Memuat pesanan…</p> : !visible.length ?
           <article>Belum ada pesanan di sini. <a href="/food-kits">Pilih Food Kit</a></article> :
           visible.map(order => <article key={order.id}>
             <div className="order-info"><span>#{order.id} · {order.orderedAt}</span><strong>{order.status}</strong></div>
+            {tracking && order.status !== 'Dibatalkan' && <ol className="order-progress" aria-label="Tahapan pengiriman">
+              {stages.map((stage, i) => <li key={stage} className={i <= stages.indexOf(order.status) ? 'reached' : ''}
+                aria-current={stage === order.status ? 'step' : undefined}><span>{i < stages.indexOf(order.status) ? '✓' : i + 1}</span>{stage}</li>)}
+            </ol>}
             {order.items.map((item, index) => <div className="order-line" key={index}>
               <img src={getFoodKitImage(item.image,item.slug ?? undefined)} alt="" />
-              <div><strong>{item.name}</strong><p>{item.quantity} × {money(item.price)}</p></div>
+              <div><strong>{item.name}</strong>
+                {user && order.status === 'Selesai' && item.slug && <p>{item.reviewed ? 'Sudah diulas' :
+                  <a href={'/give-rating?order=' + encodeURIComponent(order.id) + '&product=' + encodeURIComponent(item.slug)}>Beri Ulasan</a>}</p>}<p>{item.quantity} × {money(item.price)}</p></div>
               <strong>{money(item.price * item.quantity)}</strong>
             </div>)}
             <div className="order-info"><span>Ongkir {money(order.delivery)}</span><strong>Total {money(order.total)}</strong></div>
-            <details><summary>Detail pesanan</summary><p>{order.address}</p><p>{order.paymentMethod} · {order.paymentStatus}</p></details>
+            <details open={tracking}><summary>Detail pesanan</summary><p>{order.address}</p><p>{order.paymentMethod} · {order.paymentStatus}</p></details>
             <div className="order-buttons">
-              {order.status === 'Selesai' && user && <a href={'/give-rating?order=' + encodeURIComponent(order.id)}>Beri Ulasan</a>}
+              {!tracking && <a href={'/track-order?order=' + encodeURIComponent(order.id)}>Lacak Pesanan</a>}
               {order.items.some(item => item.slug) && <button onClick={() => reorder(order)}>Pesan Lagi</button>}
             </div>
           </article>)}

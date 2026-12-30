@@ -55,3 +55,15 @@
   .member-payment { margin-inline:16px }
   .dashboard-header .history-link { font-size:13px }
 }
+
+.track-title h1 { color:#0f5238; font-size:30px; margin:15px 0 }
+.order-progress { display:flex; padding:20px 0; list-style:none; background:#f8faf6; border-radius:12px }
+.order-progress li { flex:1; display:grid; gap:9px; justify-items:center; position:relative; font-size:13px; color:#667368 }
+.order-progress li:not(:first-child)::before { content:""; height:3px; width:100%; position:absolute; right:50%; top:16px; background:#dce3df }
+.order-progress li span { display:grid; place-items:center; z-index:1; width:34px; height:34px; border-radius:50%; background:#e1e3df }
+.order-progress li.reached span,.order-progress li.reached::before { background:#0f5238; color:white }
+.order-progress li[aria-current] { color:#0f5238; font-weight:700 }
+.order-progress li[aria-current] span { box-shadow:0 0 0 4px #c3e1cf }
+@media(max-width:570px){.order-progress { flex-direction:column; padding:15px; gap:12px }
+.order-progress li { display:flex; align-items:center }
+.order-progress li:not(:first-child)::before { width:3px; height:46px; top:-31px; left:16px }}

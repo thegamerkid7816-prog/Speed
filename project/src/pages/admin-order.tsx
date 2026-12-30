@@ -3,12 +3,12 @@ import avatar from '../assets/dashboard/avatar.png';
 import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import { apiRequest, getApiErrorMessage } from '../api';
-import { foodKitProducts } from '../foodKitCatalog';
+import { getFoodKitImage } from '../foodKitCatalog';
 import './admin-dashboard.css';
 import './admin-product.css';
 import './admin-order.css';
 
-type OrderStatus = 'Menunggu' | 'Diproses' | 'Dikirim' | 'Selesai' | 'Dibatalkan';
+type OrderStatus = 'Menunggu' | 'Diproses' | 'Dikirim' | 'Sampai' | 'Selesai' | 'Dibatalkan';
 type AdminOrderEntry = {
   id: string;
   customer: string;
@@ -19,6 +19,7 @@ type AdminOrderEntry = {
   total: number;
   status: OrderStatus;
   paymentMethod: string;
+  paymentStatus: string;
   delivery: number;
   deliveryNote: string;
   phone: string;
@@ -27,7 +28,7 @@ type AdminOrderEntry = {
 };
 type StatusFilter = 'Semua' | OrderStatus;
 
-const statuses: OrderStatus[] = ['Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+const statuses: OrderStatus[] = ['Menunggu', 'Diproses', 'Dikirim', 'Sampai', 'Selesai', 'Dibatalkan'];
 function formatPrice(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`;
 }
@@ -37,6 +38,7 @@ function AdminOrder() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Semua');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [payment, setPayment] = useState('');
   const [draftStatus, setDraftStatus] = useState<OrderStatus>('Menunggu');
   const [error, setError] = useState('');
   const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? null;
@@ -44,7 +46,7 @@ function AdminOrder() {
   function applyOrders(savedOrders: AdminOrderEntry[]) {
     setOrders(savedOrders.map((order) => ({
       ...order,
-      image: foodKitProducts.find((product) => product.slug === order.image)?.image ?? foodKitProducts[0].image,
+      image: getFoodKitImage(order.image),
     })));
   }
 
@@ -70,6 +72,8 @@ function AdminOrder() {
   function openOrder(order: AdminOrderEntry) {
     setSelectedOrderId(order.id);
     setDraftStatus(order.status);
+    setPayment(order.paymentStatus);
+    setError('');
   }
 
   async function saveOrderStatus(event: FormEvent<HTMLFormElement>) {
@@ -78,10 +82,12 @@ function AdminOrder() {
       return;
     }
 
+    if (payment === 'Dibayar' && selectedOrder.paymentStatus !== payment &&
+        !window.confirm('Pembayaran ' + formatPrice(selectedOrder.total) + ' untuk ' + selectedOrder.id + ' sudah diterima? Konfirmasi ini masuk ke laporan penjualan.')) return;
     try {
       const { orders: savedOrders } = await apiRequest<{ orders: AdminOrderEntry[] }>(
         'orders',
-        { method: 'PATCH', query: { number: selectedOrder.id }, body: { status: draftStatus } },
+        { method: 'PATCH', query: { number: selectedOrder.id }, body: { status: draftStatus, previousStatus: selectedOrder.status, paymentStatus: payment } },
       );
       applyOrders(savedOrders);
       setSelectedOrderId(null);
@@ -192,7 +198,7 @@ function AdminOrder() {
                         </td>
                         <td>{order.orderedAt}</td>
                         <td><strong className="admin-order-total">{formatPrice(order.total)}</strong></td>
-                        <td><span className={`admin-order-badge admin-order-badge--${order.status.toLocaleLowerCase()}`}>{order.status}</span></td>
+                        <td><small>{order.paymentStatus}</small><br /><span className={`admin-order-badge admin-order-badge--${order.status.toLocaleLowerCase()}`}>{order.status}</span></td>
                         <td><div className="admin-product-row-actions"><button aria-label={`Kelola pesanan ${order.id}`} onClick={() => openOrder(order)} type="button">Edit</button></div></td>
                       </tr>
                     ))}
@@ -215,7 +221,7 @@ function AdminOrder() {
             <div className="admin-order-detail">
               <div className="admin-order-detail__customer"><span className="admin-order-avatar" aria-hidden="true">{selectedOrder.customer.charAt(0)}</span><div><strong>{selectedOrder.customer}</strong><small>{selectedOrder.email}</small></div></div>
               {selectedOrder.items.map((item, index) => <div key={index} className="admin-order-detail__product">
-                <img src={foodKitProducts.find(p => p.slug === item.image)?.image ?? selectedOrder.image} alt="" />
+                <img src={getFoodKitImage(item.image)} alt="" />
                 <div><strong>{item.name}</strong><small>{item.quantity} × {formatPrice(item.price)}</small></div>
                 <strong>{formatPrice(item.quantity * item.price)}</strong>
               </div>)}
@@ -225,7 +231,13 @@ function AdminOrder() {
             </div>
             <form className="admin-product-form admin-order-status-form" onSubmit={saveOrderStatus}>
               {error && <p role="alert">{error}</p>}
-              <label>Status Pesanan<select disabled={['Selesai','Dibatalkan'].includes(selectedOrder.status)} onChange={(event) => setDraftStatus(event.target.value as OrderStatus)} value={draftStatus}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+              <label>Status Pembayaran<select value={payment} disabled={selectedOrder.paymentStatus === 'Dibayar' || draftStatus === 'Dibatalkan'} onChange={event => setPayment(event.target.value)}>
+                <option>Menunggu</option><option>Dibayar</option><option>Gagal</option>
+              </select></label>
+              <label>Status Pesanan<select disabled={['Selesai','Dibatalkan'].includes(selectedOrder.status)} onChange={(event) => {
+                setDraftStatus(event.target.value as OrderStatus);
+                if (event.target.value === 'Dibatalkan') setPayment(selectedOrder.paymentStatus);
+              }} value={draftStatus}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
               <div className="admin-product-form__actions">
                 <button className="admin-product-cancel" onClick={() => setSelectedOrderId(null)} type="button">Tutup</button>
                 <button className="admin-product-save" type="submit">Simpan Status</button>

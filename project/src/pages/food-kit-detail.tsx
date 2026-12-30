@@ -150,7 +150,7 @@ const carbonaraIngredients = [
 ];
 
 function FoodKitDetail() {
-  const [quantity, setQuantity] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [serverProducts, setServerProducts] = useState<StoreProduct[] | null>(null);
   useEffect(() => {
     fetchFoodKitProducts().then(setServerProducts).catch((error: unknown) => {
@@ -160,11 +160,13 @@ function FoodKitDetail() {
   }, []);
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const slug = pathParts[pathParts.length - 1];
+  const knownRecipe = productCatalog.some(item => item.slug === slug);
   const localProduct = productCatalog.find((item) => item.slug === slug) ?? productCatalog[0];
   const serverProduct = serverProducts?.find((item) => item.slug === slug);
   const product = {
     ...localProduct,
     slug: serverProduct?.slug ?? localProduct.slug,
+    rating: serverProduct ? serverProduct.rating + ' (' + serverProduct.reviewCount + ' ulasan)' : '—',
     name: serverProduct?.name ?? localProduct.name,
     image: serverProduct?.image ?? localProduct.image,
     price: serverProduct ? `Rp ${serverProduct.price.toLocaleString('id-ID')}` : localProduct.price,
@@ -180,7 +182,11 @@ function FoodKitDetail() {
   const activeIngredients = isCarbonara ? carbonaraIngredients : hasExtendedLayout ? udangIngredients : isKatsu ? katsuIngredients : ingredients;
 
   const [added, setAdded] = useState(false);
+  if (!serverProducts) return <main role="status">Memuat produk…</main>;
+  if (!serverProduct) return <main>Produk tidak tersedia. <a href="/food-kits">Kembali ke Food Kits</a></main>;
+  const limit = Math.min(99,serverProduct.stock ?? 0);
   function handleAddToCart() {
+    if (!limit || quantity > limit) return;
     const orderQuantity = quantity > 0 ? quantity : 1;
     addCartItem(product.slug, orderQuantity);
     setQuantity(orderQuantity);
@@ -218,7 +224,7 @@ function FoodKitDetail() {
         </div>
       </header>
 
-      <section className="detail-main">
+      <section className={knownRecipe ? 'detail-main' : 'detail-main detail-main--catalog'}>
         <a className="detail-back" href="/food-kits" aria-label="Kembali ke katalog">‹</a>
 
         <div className="detail-content">
@@ -234,38 +240,18 @@ function FoodKitDetail() {
           <article className="detail-info">
             {hasExtendedLayout && <span className="detail-badge">Best Seller</span>}
             <h1>{product.name}</h1>
-            <p className="detail-description">
-              {hasExtendedLayout
-                ? isCarbonara
-                  ? 'Spaghetti carbonara klasik dengan saus lembut, keju parmesan, dan daging asap gurih.'
-                  : 'Sajian klasik Indonesia yang ditingkatkan dengan potongan Ayam Kampung yang lembut dan bumbu rahasia dapur DAPO.'
-                : isKatsu
-                ? 'Sajian khas Indonesia yang disuguhkan dengan ayam kampung lembut dan bumbu kari khas DAPO.'
-                : product.name === 'Rendang DAPO'
-                  ? 'Sajian Indonesia dengan daging sapi lembut dan bumbu rendang khas DAPO.'
-                  : 'Sajian khas Indonesia yang disuguhkan dengan potongan Ayam Kampung yang lembut dan bumbu khas DAPO.'}
-            </p>
+            <p className="detail-description">{serverProduct.description}</p>
 
-            <div className="detail-specs">
+            {knownRecipe && <><div className="detail-specs">
               <div><span>{hasExtendedLayout ? <img alt="" src={detail3Portion} /> : '♙'}</span><div><small>Porsi</small><strong>{isCarbonara ? '2 Orang' : isKatsu ? '2-3 Orang' : '3-4 Orang'}</strong></div></div>
               <div><span>{hasExtendedLayout ? <img alt="" src={detail3Time} /> : '◷'}</span><div><small>Waktu Masak</small><strong>{isCarbonara ? '20 Menit' : isKatsu || hasExtendedLayout ? '35 Menit' : product.name === 'Rendang DAPO' ? '35 Menit' : '25 Menit'}</strong></div></div>
               <div><span>{hasExtendedLayout ? <img alt="" src={detail3Difficulty} /> : '▥'}</span><div><small>Tingkat Kesulitan</small><strong>{isCarbonara ? 'Mudah' : 'Sedang'}</strong></div></div>
             </div>
 
             <h2>Deskripsi Produk</h2>
-            <p className="detail-copy">
-              {hasExtendedLayout
-                ? isCarbonara
-                  ? 'Masak spaghetti carbonara ala restoran di rumah. Food kit ini menyediakan bahan pilihan dengan takaran yang pas untuk dua porsi.'
-                  : 'Nikmati pengalaman memasak restoran bintang 5 di rumah Anda. Food kit ini mencakup semua bahan segar yang telah diporsi dengan presisi, menghilangkan kerumitan persiapan bahan.'
-                : isKatsu
-                ? 'Nikmati Ayam Katsu Kari dengan rasa gurih dan aromatik khas Bali. Food Kit ini berisi bahan segar pilihan, bumbu genep DAPO, serta takaran yang pas untuk hasil masakan sempurna.'
-                : product.name === 'Rendang DAPO'
-                  ? 'Nikmati rendang sapi autentik buatan rumah dengan mudah. Food Kit ini mencakup semua bahan segar yang telah dipilih untuk 3-4 porsi, lengkap dengan bumbu rendang dan takaran yang pas.'
-                  : 'Nikmati perpaduan memasak rendang bumbu 3 di rumah Anda. Food Kit ini mencakup semua bahan segar yang telah dipilih untuk ayam kampung 3-4 orang, lengkap dengan takaran dan bumbu Taliwang hingga membuat makanan spesial dan sempurna.'}
-            </p>
+            </>}
 
-            {!hasExtendedLayout && (
+            {knownRecipe && !hasExtendedLayout && (
               <>
                 <h2 className="detail-steps-title">Langkah Memasak</h2>
                 <div className="detail-steps">
@@ -283,25 +269,26 @@ function FoodKitDetail() {
           <aside className={`detail-purchase${hasExtendedLayout ? ' detail-purchase--udang' : ''}`}>
             <h2>Harga per kit</h2>
             <strong className="detail-price">{product.price}</strong>
-            <small>{hasExtendedLayout ? 'Qty : 20' : '/ Qty'}</small>
+            
 
+            <p>{limit ? 'Stok tersedia: ' + serverProduct.stock + ' kit' : 'Stok habis'}</p>
             <label className="detail-quantity">
               <span>Jumlah Pesanan</span>
               <div>
-                <button type="button" onClick={() => setQuantity((value) => Math.max(0, value - 1))}>
+                <button type="button" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
                   {hasExtendedLayout ? <img alt="" src={detail3Minus} /> : '−'}
                 </button>
-                <strong>{quantity}</strong>
-                <button type="button" onClick={() => setQuantity((value) => value + 1)}>
+                <strong>{limit ? quantity : 0}</strong>
+                <button type="button" disabled={quantity >= limit} onClick={() => setQuantity((value) => value + 1)}>
                   {hasExtendedLayout ? <img alt="" src={detail3Plus} /> : '+'}
                 </button>
               </div>
             </label>
 
-            <div className="detail-subtotal"><span>Subtotal</span><strong>Rp {(unitPrice * quantity).toLocaleString('id-ID')}</strong></div>
-            <button className="detail-buy" type="button" onClick={handleBuyNow}>Beli Sekarang</button>
+            <div className="detail-subtotal"><span>Subtotal</span><strong>Rp {(unitPrice * (limit ? quantity : 0)).toLocaleString('id-ID')}</strong></div>
+            <button disabled={!limit} className="detail-buy" type="button" onClick={handleBuyNow}>Beli Sekarang</button>
             {added && <a role="status" className="basket-feedback" href="/cart">Ditambahkan · Buka keranjang →</a>}
-            <button className="detail-cart" type="button" onClick={handleAddToCart}>
+            <button disabled={!limit} className="detail-cart" type="button" onClick={handleAddToCart}>
               <span aria-hidden="true">{hasExtendedLayout ? <img alt="" src={detail3Cart} /> : '▱'}</span> Tambah ke Keranjang
             </button>
 
@@ -310,7 +297,7 @@ function FoodKitDetail() {
               <p>Bahan segar &amp; garansi pengiriman</p>
             </div>
 
-            {!hasExtendedLayout && (
+            {knownRecipe && !hasExtendedLayout && (
               <>
                 <h2>Daftar Bahan</h2>
                 <div className="detail-ingredients">

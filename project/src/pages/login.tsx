@@ -26,7 +26,7 @@ function Login() {
     setSubmitting(true);
     setMessage('');
     try {
-      await apiRequest('auth/login', { method: 'POST', body: { email, password, rememberMe } });
+      await apiRequest('auth/login', { method: 'POST', body: { email: email.trim(), password, rememberMe } });
       localStorage.setItem('isLoggedIn', 'true');
       const next = new URLSearchParams(window.location.search).get('next');
       window.location.href = next === 'membership' ? '/membership' : next === 'orders' ? '/orders' : '/dashboard';
@@ -49,14 +49,14 @@ function Login() {
 
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="login-field login-field--email">
-            <label htmlFor="email">Gmail</label>
+            <label htmlFor="email">Email</label>
             <div className="login-input-wrap">
               <img alt="" className="login-input-icon" src={envelope} />
               <input
                 autoComplete="email"
                 id="email"
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nama@gmail.com"
+                placeholder="nama@contoh.id"
                 required
                 type="email"
                 value={email}

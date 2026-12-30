@@ -28,7 +28,9 @@ const products = [
 ];
 
 function FoodKits() {
-  const [catalog, setCatalog] = useState(products);
+  const [catalog, setCatalog] = useState<Array<(typeof products)[number] & {stock?:number}>>([]);
+  const [page, setPage] = useState(0);
+  const pageCount = Math.ceil(catalog.length / 8);
   const [added, setAdded] = useState('');
   const [apiError, setApiError] = useState('');
 
@@ -39,10 +41,10 @@ function FoodKits() {
         return {
           ...preview,
           ...product,
-          rating: preview?.rating ?? '—',
-          reviews: preview?.reviews ?? '(Belum ada ulasan)',
-          people: preview?.people ?? '2 Orang',
-          time: preview?.time ?? '25 Menit',
+          rating: product.rating,
+          reviews: '(' + product.reviewCount + ' ulasan)',
+          people: preview?.people ?? product.category ?? 'Food Kit',
+          time: preview?.time ?? '—',
           price: `Rp ${product.price.toLocaleString('id-ID')}`,
           badge: preview?.badge,
         };
@@ -79,7 +81,7 @@ function FoodKits() {
 
       <section className="foodkits-main">
         {added && <p className="basket-feedback" role="status">{added} ditambahkan. <a href="/cart">Buka keranjang →</a></p>}
-        {apiError && <p role="status">{apiError} Menampilkan katalog cadangan.</p>}
+        {apiError && <p role="status">{apiError} <a href="/food-kits">Muat ulang</a></p>}
         <div className="foodkits-heading">
           <div>
             <h1>Katalog Food Kits</h1>
@@ -96,12 +98,12 @@ function FoodKits() {
         </div>
 
         <div className="foodkits-grid">
-          {catalog.map((product) => (
-            <article className="foodkit-card" key={product.name}>
+          {catalog.slice(page * 8, page * 8 + 8).map((product) => (
+            <article className="foodkit-card" key={product.slug}>
               <div className="foodkit-card__image">
                 <img src={product.image} alt={product.name} />
                 {product.badge && <span className="foodkit-card__badge">{product.badge}</span>}
-                <button type="button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => { addCartItem(product.slug, 1); setAdded(product.name); }}>+</button>
+                <button disabled={!product.stock} type="button" aria-label={`Tambah ${product.name} ke keranjang`} onClick={() => { addCartItem(product.slug, 1); setAdded(product.name); }}>+</button>
               </div>
               <div className="foodkit-card__body">
                 <div className="foodkit-card__rating">
@@ -110,25 +112,26 @@ function FoodKits() {
                   <small>{product.reviews}</small>
                 </div>
                 <h2>{product.name}</h2>
-                <p className="foodkit-card__description">{product.description}</p>
+                <p className="foodkit-card__description">{product.description}</p><small>{product.stock ? 'Stok: ' + product.stock : 'Stok habis'}</small>
                 <div className="foodkit-card__meta">
                   <span><b>♙</b>{product.people}</span>
                   <span><b>◷</b>{product.time}</span>
                 </div>
                 <div className="foodkit-card__footer">
                   <strong>{product.price}</strong>
-                  <a href={`/food-kit-detail/${product.slug}`}>Lihat Detail</a>
+                  <a className="kit-link" aria-label={'Lihat detail ' + product.name} href={`/food-kit-detail/${product.slug}`}>Lihat Detail</a>
                 </div>
               </div>
             </article>
           ))}
         </div>
 
-        <nav className="foodkits-pagination" aria-label="Paginasi Food Kits">
-          <button type="button" aria-label="Halaman sebelumnya">‹</button>
-          <button className="is-current" type="button" aria-label="Halaman 1" aria-current="page">1</button>
-          <button type="button" aria-label="Halaman berikutnya">›</button>
-        </nav>
+        {pageCount > 1 && <nav className="foodkits-pagination" aria-label="Paginasi Food Kits">
+          <button type="button" disabled={!page} onClick={() => setPage(page - 1)} aria-label="Halaman sebelumnya">‹</button>
+          {Array.from({length: pageCount}, (_, i) => <button key={i} className={page === i ? 'is-current' : ''}
+            type="button" aria-current={page === i ? 'page' : undefined} onClick={() => setPage(i)}>{i+1}</button>)}
+          <button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)} aria-label="Halaman berikutnya">›</button>
+        </nav>}
       </section>
 
       <footer className="foodkits-footer">

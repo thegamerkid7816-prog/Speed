@@ -2,32 +2,14 @@ import brandBox from '../assets/dashboard/brand-box.png';
 import brandHat from '../assets/dashboard/brand-hat.png';
 import basket from '../assets/dashboard/logged-in-basket.png';
 import avatar from '../assets/membership/avatar.png';
-import nasiGoreng from '../assets/practical-menu/nasi-goreng.png';
-import carbonara from '../assets/practical-menu/carbonara.png';
+import {useMenu} from '../useMenu';
 import './practical-menu.css';
 
-const menuItems = [
-  {
-    title: 'Nasi Goreng Kampung',
-    rating: '4.8',
-    people: '2-3 Orang',
-    time: '15 Menit',
-    description: 'Paket lengkap dengan nasi putih, bumbu tradisional, telur segar, dan kerupuk udang...',
-    price: 'Rp 45.000',
-    image: nasiGoreng,
-  },
-  {
-    title: 'Spaghetti Carbonara',
-    rating: '4.9',
-    people: '2 Orang',
-    time: '20 Menit',
-    description: 'Pasta artisanal dengan saus krim keju autentik, daging asap premium, dan keju...',
-    price: 'Rp 50.000',
-    image: carbonara,
-  },
-];
+const featured = ["nasi-goreng-kampung","authentic-carbonara"];
+const specs = [["2-3 Orang","15 Menit"],["2 Orang","20 Menit"]];
 
 function PracticalMenu() {
+  const {items, message, add} = useMenu('menu-praktis', featured);
   return (
     <main className="practical-page">
       <header className="practical-header">
@@ -66,28 +48,29 @@ function PracticalMenu() {
         </div>
 
         <div className="practical-grid">
-          {menuItems.map((item) => (
-            <article className="practical-card" key={item.title}>
+          {message && <p role="status">{message} <a href="/cart">Buka keranjang</a></p>}
+          {items.map((item) => (
+            <article className="practical-card" key={item.slug}>
               <div className="practical-card__image">
-                <img src={item.image} alt={item.title} />
+                <img src={item.image} alt={item.name} />
                 <span>Menu Praktis</span>
-                <button type="button" aria-label={`Tambah ${item.title} ke keranjang`}>+</button>
+                <button type="button" disabled={!item.stock} onClick={() => add(item)} aria-label={`Tambah ${item.name} ke keranjang`}>+</button>
               </div>
               <div className="practical-card__body">
                 <div className="practical-card__rating">
                   <span aria-hidden="true">★</span>
                   <strong>{item.rating}</strong>
                   <span aria-hidden="true">♙</span>
-                  <small>{item.people}</small>
+                  <small>{specs[featured.indexOf(item.slug)]?.[0] ?? 'Food Kit'}</small>
                   <span aria-hidden="true">◷</span>
-                  <small>{item.time}</small>
+                  <small>{specs[featured.indexOf(item.slug)]?.[1] ?? item.category}</small>
                 </div>
                 <div className="practical-card__title">
-                  <h2>{item.title}</h2>
-                  <strong>{item.price}</strong>
+                  <h2>{item.name}</h2>
+                  <strong>Rp {item.price.toLocaleString('id-ID')}</strong>
                 </div>
                 <p>{item.description}</p>
-                <a href={`/food-kit-detail/${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}>Lihat Detail</a>
+                <a className="kit-link" href={`/food-kit-detail/${item.slug}`} aria-label={'Lihat detail ' + item.name}>Lihat Detail</a>
               </div>
             </article>
           ))}

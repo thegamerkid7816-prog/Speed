@@ -71,8 +71,7 @@ function PaymentSuccessful() {
             </div>
             <div className="payment-success-card__actions">
               <a className="checkout-primary" href="/food-kits">Lanjut Belanja</a>
-              <a className="payment-success-card__secondary" href="/track_order_process">Lacak Pesanan</a>
-              <a className="payment-success-card__secondary" href="/give_rating">Beri Rating</a>
+              <a className="payment-success-card__secondary" href="/track-order">Lacak Pesanan</a>
               <a className="payment-success-card__secondary" href="/cart">Lihat Cart</a>
             </div>
           </section>

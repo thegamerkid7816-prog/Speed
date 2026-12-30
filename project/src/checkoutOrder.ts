@@ -24,6 +24,7 @@ export type PersistedOrder = {
   details: CheckoutDetails;
   items: Array<{
     slug: string;
+    reviewed?: boolean;
     name: string;
     image: string;
     price: number;
